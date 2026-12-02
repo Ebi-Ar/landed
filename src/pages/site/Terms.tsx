@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ProsePage } from '@/components/PublicLayout'
-import { mailto, SITE } from '@/lib/site'
+import { contactHref, SITE } from '@/lib/site'
 import { useTitle } from '@/lib/title'
 
 export default function Terms() {
@@ -75,7 +75,7 @@ export default function Terms() {
 
       <h2>Contact</h2>
       <p>
-        Questions about these terms: <a href={mailto('Terms question')}>{SITE.contactEmail}</a>. See also our <Link to="/privacy">privacy policy</Link>.
+        Questions about these terms? <Link to={contactHref('other')}>Send us a message</Link>. See also our <Link to="/privacy">privacy policy</Link>.
       </p>
     </ProsePage>
   )

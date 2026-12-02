@@ -10,7 +10,25 @@ import { money, qtyText, shortDate, whenText } from '@/lib/format'
 import type { Batch, Credential, Flag, LabelRoll, Seller } from '@/lib/types'
 import { useTitle } from '@/lib/title'
 
-type Tab = 'sellers' | 'held' | 'flags' | 'rolls' | 'demo'
+type Tab = 'sellers' | 'messages' | 'held' | 'flags' | 'rolls' | 'demo'
+
+interface ContactMessage {
+  id: number
+  name: string
+  email: string
+  topic: string
+  message: string
+  created_at: string
+  handled_at: string | null
+}
+
+const TOPIC_TEXT: Record<string, string> = {
+  selling: 'Selling',
+  order: 'Order or account',
+  partnership: 'Partnership or press',
+  privacy: 'Privacy request',
+  other: 'Other',
+}
 
 const FLAG_TEXT: Record<string, string> = {
   fake_code: 'Fake code scanned',
@@ -33,13 +51,14 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>('sellers')
   return (
     <>
-      <PageTitle title="Admin" sub="Approve sellers, issue label rolls, review held batches and copied labels. Every action is logged." />
+      <PageTitle title="Admin" sub="Approve sellers, answer messages, issue label rolls, review held batches and copied labels. Every action is logged." />
       <Chips<Tab>
         label="Admin sections"
         value={tab}
         onChange={setTab}
         options={[
           ['sellers', 'Sellers'],
+          ['messages', 'Messages'],
           ['held', 'Held batches'],
           ['flags', 'Flags'],
           ['rolls', 'Label rolls'],
@@ -47,6 +66,7 @@ export default function Admin() {
         ]}
       />
       {tab === 'sellers' && <Sellers />}
+      {tab === 'messages' && <Messages />}
       {tab === 'held' && <Held />}
       {tab === 'flags' && <Flags />}
       {tab === 'rolls' && <Rolls />}
@@ -283,6 +303,45 @@ function Rolls() {
   )
 }
 
+function Messages() {
+  const act = useAdminAction([['admin', 'messages']])
+  const q = useQuery({
+    queryKey: ['admin', 'messages'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(200)
+      if (error) throw error
+      return data as ContactMessage[]
+    },
+  })
+  if (q.isLoading) return <Loading />
+  if (q.error) return <ErrorNote error={q.error} />
+  const list = [...(q.data ?? [])].sort((a, b) => Number(Boolean(a.handled_at)) - Number(Boolean(b.handled_at)))
+  if (!list.length) return <p className="sub">No messages yet. They arrive here from the Contact page.</p>
+  return (
+    <div className="flex flex-col gap-2.5">
+      {list.map((m) => (
+        <div key={m.id} className={m.handled_at ? 'card opacity-70' : 'card'}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <b>{m.name}</b>
+            <span className={m.handled_at ? 'badge soon' : 'badge tide'}>{TOPIC_TEXT[m.topic] ?? m.topic}</span>
+          </div>
+          <div className="small">
+            <a href={`mailto:${m.email}?subject=${encodeURIComponent('Re: your message to Landed')}`}>{m.email}</a> · {whenText(m.created_at)}
+          </div>
+          <p className="m-0 text-[15px] whitespace-pre-wrap">{m.message}</p>
+          {m.handled_at ? (
+            <span className="small">Handled {shortDate(m.handled_at)}</span>
+          ) : (
+            <button className="btn sm alt w-fit!" disabled={act.isPending} onClick={() => act.mutate({ name: 'admin_mark_contact_handled', args: { p_id: m.id }, done: 'Marked as handled' })}>
+              Mark as handled
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Demo() {
   const toast = useToast()
   const qc = useQueryClient()
@@ -316,18 +375,18 @@ function Demo() {
         <h2>Reset demo</h2>
         <p className="small m-0">
           Restores the sample world before a pitch: Marc, Lise and the other sample sellers, live batches, orders, the copied label, 50 blank labels each for Marc
-          and Lise (same codes as the printed sheet) and 30 days of prices. Removes every batch, order, label and scan made since. Real sign-ups keep their
-          accounts.
+          and Lise (same codes as the printed sheet) and 30 days of prices. Only example data is replaced: real sellers and buyers keep their accounts,
+          labels, batches and orders.
         </p>
         <p className="small m-0">
-          The server also does this by itself every morning at 6 (Moncton time), so the sample times stay true. Turn that off for the pilot with{' '}
-          <code>demo.nightly_reset</code> in <code>supabase/thresholds.sql</code>.
+          The server also does this by itself every morning at 6 (Moncton time), so the example times stay true. Turn it off with{' '}
+          <code>demo.nightly_reset</code> in <code>supabase/thresholds.sql</code> once the examples are no longer needed.
         </p>
         {reset.error && <Alert tone="bad">{errorMessage(reset.error)}</Alert>}
         <button
           className="btn bad"
           disabled={reset.isPending}
-          onClick={() => window.confirm('Reset all demo data? Everything added since the last reset will be removed.') && reset.mutate()}
+          onClick={() => window.confirm('Reset the example data? Changes to example sellers since the last reset will be undone. Real accounts are not touched.') && reset.mutate()}
         >
           <RotateCcw /> {reset.isPending ? 'Resetting…' : 'Reset demo'}
         </button>

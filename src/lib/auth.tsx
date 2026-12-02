@@ -24,7 +24,8 @@ interface AuthState {
   meLoading: boolean
   refreshMe: () => Promise<unknown>
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string, fullName: string, phone: string) => Promise<{ needsConfirm: boolean }>
+  /** `next` is where the confirmation link lands, if email confirmation is switched on. */
+  signUp: (email: string, password: string, fullName: string, phone: string, next?: string) => Promise<{ needsConfirm: boolean }>
   signOut: () => Promise<void>
   /** Emails a link that opens /reset-password signed in. */
   requestPasswordReset: (email: string) => Promise<void>
@@ -104,13 +105,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(error.message)
         }
       },
-      async signUp(email, password, fullName, phone) {
+      async signUp(email, password, fullName, phone, next) {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: fullName.trim(), phone: phone.trim() }, emailRedirectTo: window.location.origin + '/signin' },
+          options: {
+            data: { full_name: fullName.trim(), phone: phone.trim() },
+            emailRedirectTo: window.location.origin + '/signin' + (next ? `?next=${encodeURIComponent(next)}` : ''),
+          },
         })
-        if (error) throw error
+        if (error) {
+          if (/already registered|already been registered|already exists/i.test(error.message))
+            throw new Error('There’s already a Landed account with this email. Sign in instead, or reset your password.')
+          if (/password/i.test(error.message) && /(short|least|weak)/i.test(error.message)) throw new Error('Choose a longer password: at least 8 characters.')
+          if (/rate limit|too many/i.test(error.message)) throw new Error('Too many sign-ups from this network just now. Wait a few minutes and try again.')
+          throw error
+        }
+        // With confirmation off, Supabase returns a user with no identities when the email is taken.
+        if (data.user && !data.user.identities?.length) throw new Error('There’s already a Landed account with this email. Sign in instead, or reset your password.')
         return { needsConfirm: !data.session }
       },
       async requestPasswordReset(email) {

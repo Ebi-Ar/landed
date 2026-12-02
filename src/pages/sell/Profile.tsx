@@ -11,7 +11,7 @@ import { useBlankLabelCount, useCatalog, useCredentials, useMyPins, useSeasonPla
 import { useUpdatePin } from '@/lib/seller'
 import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
-import { mailto } from '@/lib/site'
+import { contactHref } from '@/lib/site'
 import { initials, shortDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { CredentialType, PinType } from '@/lib/types'
@@ -214,9 +214,9 @@ export default function Profile() {
             </dl>
           </>
         )}
-        <a className="btn alt sm w-fit!" href={mailto('Add a product')}>
+        <Link className="btn alt sm w-fit!" to={contactHref('selling')}>
           Ask to add a product
-        </a>
+        </Link>
       </div>
 
       <div className="card">

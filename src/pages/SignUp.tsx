@@ -6,10 +6,12 @@ import { Alert } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/supabase'
 import { cn } from '@/lib/cn'
+import { useToast } from '@/lib/toast'
 
 export default function SignUp() {
   const { signUp } = useAuth()
   const navigate = useNavigate()
+  const toast = useToast()
   const [params] = useSearchParams()
   const [role, setRole] = useState<'buy' | 'sell'>(params.get('role') === 'seller' ? 'sell' : 'buy')
   const [name, setName] = useState('')
@@ -24,9 +26,13 @@ export default function SignUp() {
     setBusy(true)
     setError(null)
     try {
-      const { needsConfirm } = await signUp(email, password, name, phone)
+      const to = role === 'sell' ? '/sell/join' : params.get('next') || '/shop'
+      const { needsConfirm } = await signUp(email, password, name, phone, to)
       if (needsConfirm) setSent(true)
-      else navigate(role === 'sell' ? '/sell/join' : params.get('next') || '/shop', { replace: true })
+      else {
+        toast(role === 'sell' ? 'Account created. Now tell us about what you sell.' : 'Welcome to Landed')
+        navigate(to, { replace: true })
+      }
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -53,7 +59,7 @@ export default function SignUp() {
     <AuthFrame title="Create your account">
       <div>
         <h1>Create your account</h1>
-        <p className="sub">One account for buying and selling. It takes a minute.</p>
+        <p className="sub">{role === 'sell' ? 'Create your account, then tell us what you sell. We check every seller before their first listing goes live.' : 'One account for buying and selling. It takes a minute.'}</p>
       </div>
       <form
         className="flex flex-col gap-4"

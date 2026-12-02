@@ -1,12 +1,13 @@
 import { Alert } from './ui'
-import { mailto } from '@/lib/site'
+import { Link } from 'react-router-dom'
+import { contactHref } from '@/lib/site'
 import type { SellerStatus } from '@/lib/types'
 
 export function PendingNote({ status }: { status: SellerStatus }) {
   if (status === 'suspended')
     return (
       <Alert tone="bad" title="Your seller account is paused">
-        The Landed team paused your listings. <a href={mailto('Paused seller account')}>Contact us</a> to sort it out.
+        The Landed team paused your listings. <Link to={contactHref('selling')}>Contact us</Link> to sort it out.
       </Alert>
     )
   return (

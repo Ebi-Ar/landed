@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ProsePage } from '@/components/PublicLayout'
-import { mailto, SITE } from '@/lib/site'
+import { contactHref, SITE } from '@/lib/site'
 import { useTitle } from '@/lib/title'
 
 export default function Privacy() {
@@ -70,8 +70,8 @@ export default function Privacy() {
       <h2>Your choices and rights</h2>
       <p>
         Under Canadian privacy law you can ask to see the personal information we hold about you, correct it, or withdraw your consent and have it deleted. You
-        can update your name and phone in <Link to="/account">Account settings</Link>. For anything else, email{' '}
-        <a href={mailto('Privacy request')}>{SITE.contactEmail}</a> and we’ll reply within 30 days. If you’re not satisfied with our answer, you can contact the
+        can update your name and phone in <Link to="/account">Account settings</Link>. For anything else,{' '}
+        <Link to={contactHref('privacy')}>send us a privacy request</Link> and we’ll reply within 30 days. If you’re not satisfied with our answer, you can contact the
         Office of the Privacy Commissioner of Canada.
       </p>
 
@@ -83,7 +83,7 @@ export default function Privacy() {
 
       <h2>Contact</h2>
       <p>
-        Questions about privacy: <a href={mailto('Privacy question')}>{SITE.contactEmail}</a>.
+        Questions about privacy? <Link to={contactHref('privacy')}>Send us a message</Link>.
       </p>
     </ProsePage>
   )

@@ -30,7 +30,7 @@ Without the Supabase variables, the app shows a "not connected" screen instead o
    supabase link --project-ref <your-project-ref>
    supabase db push --include-seed
    ```
-3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. For the demo you can turn off **Confirm email** under Authentication → Providers → Email, so new accounts can sign in straight away.
+3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. **Confirm email** is off (`enable_confirmations = false` in `supabase/config.toml`, pushed with `supabase config push`): Supabase's built-in mailer only delivers to the project team, so real people would never get the link. Turn it back on once a custom SMTP sender is set up under `[auth.email.smtp]`; password-reset emails need that sender too.
 4. Give the admin account a password in the **SQL editor**. The repo never contains it:
    ```sql
    update auth.users set encrypted_password = extensions.crypt('<a strong password>', extensions.gen_salt('bf'))
@@ -64,7 +64,7 @@ Vercel deploys from GitHub as before. In **Project → Settings → Environment 
 
 The **Try Landed** page (`/try`, linked from the home page and footer) has one-tap buttons for the first three. Set `VITE_DEMO_LOGINS=false` to hide them. Marc and Lise each have a demo roll of 50 blank labels. The codes stay the same after every reset, so a printed sheet keeps working. To print it, go to **Admin → Label rolls → Print sheet**.
 
-**Admin → Demo → Reset demo** restores the sample world before each pitch, with times relative to now, so "Landed 2 h ago" is true again. The server also does this by itself every morning at 6 a.m. Moncton time (pg_cron), so anyone who opens the live site later still sees fresh listings. Change the hour or turn it off with `demo.reset_hour` and `demo.nightly_reset` in `supabase/thresholds.sql`.
+**Admin → Demo → Reset demo** restores the sample world before each pitch, with times relative to now, so "Landed 2 h ago" is true again. It replaces only example data: real sellers and buyers keep their accounts, labels, batches, orders, scans and sales. The server also does this by itself every morning at 6 a.m. Moncton time (pg_cron), so anyone who opens the live site later still sees fresh listings. Change the hour or turn it off with `demo.reset_hour` and `demo.nightly_reset` in `supabase/thresholds.sql`.
 
 On the demo phones, open the site and use **Add to Home Screen** (Safari's share menu, or Chrome's menu). Landed then opens full screen with its own icon: sellers land on **Today**, everyone else on the map.
 
@@ -135,7 +135,7 @@ The link preview points at `https://landed-nb.vercel.app/og.png` (set in `index.
 ## Before the pilot
 
 - The map uses OpenFreeMap (free, no key, no usage cap, but no uptime guarantee). If the pilot needs one, self-host the tiles or move to a paid provider.
-- Set `checks.demo_skip_photo_place` and `demo.nightly_reset` to `false` in `supabase/thresholds.sql`. The morning reset removes every batch, order, label and scan, not only the sample ones.
+- Set `checks.demo_skip_photo_place` and `demo.nightly_reset` to `false` in `supabase/thresholds.sql` once the example sellers are no longer needed. The morning reset only replaces example data, so real sellers are safe either way.
 - Replace the sample product season months with real DFO and provincial seasons.
 - Have a lawyer review `/privacy` and `/terms` (plain-language drafts written from what the code collects) before real sellers join.
 - The "Preview" notice at the top of every page and on label pages says the data is examples. Remove `PreviewBanner` and the line in `src/label/LabelPage.tsx` once real sellers are live.

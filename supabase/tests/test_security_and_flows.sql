@@ -245,18 +245,79 @@ do $$ begin
 end $$;
 reset role;
 
--- Reset demo restores the seed data (and keeps Nora's account, minus her labels).
+-- A real buyer orders from Nora (a real seller), and someone scans her label.
+insert into auth.users (id, email, raw_user_meta_data) values ('10000000-0000-4000-8000-0000000000fe', 'real.buyer@example.org', '{"full_name":"Rita Buyer"}');
+do $$
+declare sid uuid := (select id from public.sellers where display_name = 'Nora Gallant');
+        bid uuid := '30000000-0000-4000-8000-0000000000fe';
+        v_code text := (select code from public.labels where seller_id = (select id from public.sellers where display_name = 'Nora Gallant') limit 1);
+        oid bigint;
+begin
+  insert into public.batches (id, seller_id, product_id, qty_total, qty_left, price, status) values (bid, sid, 'carrots', 20, 19, 6, 'live');
+  update public.labels set status = 'active', batch_id = bid, activated_at = now() where labels.code = v_code;
+  insert into public.orders (batch_id, buyer_id, seller_id, qty, unit_price, total, pickup_place, status)
+  values (bid, '10000000-0000-4000-8000-0000000000fe', sid, 1, 6, 6, 'Dieppe Market parking', 'picked_up') returning id into oid;
+  assert oid >= 1050, 'real orders number from 1050';
+  insert into public.price_points (product_id, price, source, order_id) values ('carrots', 6, 'sale', oid);
+  insert into public.scans (label_code, result) values (v_code, 'verified');
+end $$;
+
+-- Reset demo restores the example world and leaves real sellers and buyers alone.
 select pg_temp.login('10000000-0000-4000-8000-000000000004');
 set role authenticated;
 select public.reset_demo();
 do $$
-declare v int;
+declare v int; sid uuid := (select id from public.sellers where display_name = 'Nora Gallant');
 begin
-  select count(*) into v from public.orders;  assert v = 4, 'seed orders restored, got ' || v;
-  select count(*) into v from public.batches where status = 'live'; assert v = 11, 'seed batches restored';
+  select count(*) into v from public.orders where seller_id in (select id from public.sellers where is_sample);  assert v = 4, 'seed orders restored, got ' || v;
+  select count(*) into v from public.batches where status = 'live' and is_sample; assert v = 11, 'seed batches restored';
   assert (select available_now from public.seller_locations l join public.sellers s on s.id = l.seller_id where s.display_name = 'Marc Leblanc'), 'Marc available again';
   assert (select count(*) from public.labels where seller_id = (select id from public.sellers where display_name = 'Marc Leblanc') and status = 'blank') = 50, 'demo roll back to 50';
   assert exists (select 1 from public.sellers where display_name = 'Nora Gallant'), 'real sign-ups keep their seller account';
+  assert (select count(*) from public.labels where seller_id = sid) = 20, 'real seller keeps her labels';
+  assert exists (select 1 from public.batches where seller_id = sid and status = 'live'), 'real seller keeps her batch';
+  assert exists (select 1 from public.orders where buyer_id = '10000000-0000-4000-8000-0000000000fe'), 'real order kept';
+  assert exists (select 1 from public.price_points where order_id is not null and product_id = 'carrots'), 'real sale price kept';
+  assert exists (select 1 from public.scans s join public.labels l on l.code = s.label_code where l.seller_id = sid), 'scan of a real label kept';
+  assert not exists (select 1 from public.scans where label_code = 'LD-QQ7Z2W'), 'demo scans of made-up codes cleared';
+end $$;
+reset role;
+-- The next real order still gets a fresh number after the reset.
+do $$
+declare oid bigint;
+begin
+  insert into public.orders (batch_id, buyer_id, seller_id, qty, unit_price, total, pickup_place)
+  select id, '10000000-0000-4000-8000-0000000000fe', seller_id, 1, 6, 6, 'Dieppe Market parking' from public.batches where id = '30000000-0000-4000-8000-0000000000fe'
+  returning id into oid;
+  assert oid > 1050, 'order numbers never rewind below a real order, got ' || oid;
+  delete from public.orders where id = oid;
+end $$;
+
+-- Contact form: anyone can send, only admins can read.
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  perform public.send_contact_message('Rita', 'rita@example.org', 'selling', 'How do I join?');
+  perform pg_temp.expect_error($q$select public.send_contact_message('', 'not-an-email', 'other', '')$q$, '%valid email%');
+  perform pg_temp.expect_error('select * from public.contact_messages', '%permission denied%');
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- a buyer
+set role authenticated;
+do $$ begin
+  assert not exists (select 1 from public.contact_messages), 'buyers cannot read contact messages';
+  perform pg_temp.expect_error('select public.admin_mark_contact_handled(1)', '%Landed team%');
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+do $$
+declare mid bigint;
+begin
+  select id into mid from public.contact_messages where email = 'rita@example.org';
+  assert mid is not null, 'admin reads contact messages';
+  perform public.admin_mark_contact_handled(mid);
+  assert (select handled_at from public.contact_messages where id = mid) is not null, 'marked handled';
 end $$;
 reset role;
 

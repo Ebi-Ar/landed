@@ -1,14 +1,14 @@
 import { SITE } from './site'
 
-/** Label codes: LR- plus 6 characters. Labels printed before the rename start with LD- and still work. */
-export const CODE_RE = /^L[DR]-[A-Z0-9]{6}$/
+/** Label codes: LR- plus 6 characters. */
+export const CODE_RE = /^LR-[A-Z0-9]{6}$/
 
 export function normalizeCode(input: string) {
   let s = input.trim().toUpperCase().replace(/\s+/g, '')
   // A scanned QR is a full URL: https://<domain>/l/LR-XXXXXX
-  const m = /\/L\/(L[DR]-[A-Z0-9]{6})/.exec(s)
+  const m = /\/L\/(LR-[A-Z0-9]{6})/.exec(s)
   if (m) s = m[1]
-  if (/^L[DR][A-Z0-9]{6}$/.test(s)) s = s.slice(0, 2) + '-' + s.slice(2)
+  if (/^LR[A-Z0-9]{6}$/.test(s)) s = s.slice(0, 2) + '-' + s.slice(2)
   return s
 }
 

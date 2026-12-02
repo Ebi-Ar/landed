@@ -1,13 +1,15 @@
 -- Landed is now Local Root (localroot.ca), decided 2026-12-02.
 --
--- * New label codes start with LR- (LR-8F3K2Q). Labels printed before the
---   rename start with LD- and keep working everywhere.
+-- * Label codes start with LR- (LR-8F3K2Q). LD- codes are retired: the
+--   example world is rebuilt with LR- codes, and any other label still on an
+--   LD- code moves to LR- with the same six characters (with its scans and
+--   flags). An LD- code is no longer a valid label.
 -- * Messages from the server say Local Root.
 -- * The example world is rebuilt with LR- codes. Its printed demo sheet needs
 --   reprinting from Admin → Label rolls.
 
+-- The LR- only rule is added at the end, once no LD- code is left.
 alter table public.labels drop constraint labels_code_check;
-alter table public.labels add constraint labels_code_check check (code ~ '^L[DR]-[A-Z0-9]{6}$');
 
 -- ---------------------------------------------------------------- label codes
 create or replace function private.new_label_code() returns text
@@ -170,3 +172,12 @@ begin
     perform private.load_sample_world();
   end if;
 end $$;
+
+-- ---------------------------------------------------------------- retire LD- codes
+update public.scans set label_code = 'LR-' || substr(label_code, 4)
+ where label_code in (select code from public.labels where code like 'LD-%');
+update public.flags set label_code = 'LR-' || substr(label_code, 4)
+ where label_code in (select code from public.labels where code like 'LD-%');
+update public.labels set code = 'LR-' || substr(code, 4) where code like 'LD-%';
+
+alter table public.labels add constraint labels_code_check check (code ~ '^LR-[A-Z0-9]{6}$');

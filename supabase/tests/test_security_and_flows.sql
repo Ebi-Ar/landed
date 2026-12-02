@@ -74,7 +74,7 @@ begin
   select count(*) into v from public.orders;                 assert v = 1, 'buyer now sees one order';
   perform pg_temp.expect_error($q$select public.place_order('30000000-0000-4000-8000-000000000001', 500)$q$, 'Only % left%');
   perform pg_temp.expect_error($q$select public.set_order_status(1050, 'confirmed')$q$, '%Only the seller%');
-  perform pg_temp.expect_error($q$insert into public.labels (code, roll_id, seller_id) select 'LD-AAAAAA', roll_id, seller_id from public.labels limit 1$q$, '%permission denied%');
+  perform pg_temp.expect_error($q$insert into public.labels (code, roll_id, seller_id) select 'LR-AAAAAA', roll_id, seller_id from public.labels limit 1$q$, '%permission denied%');
   perform pg_temp.expect_error($q$update public.batches set price = 1$q$, '%permission denied%');
   perform pg_temp.expect_error($q$update public.profiles set is_admin = true$q$, '%permission denied%');
   perform pg_temp.expect_error($q$select public.reset_demo()$q$, '%Only the Local Root team%');
@@ -512,14 +512,12 @@ reset role;
 
 -- ================================================================ Local Root rename
 do $$
-declare r jsonb; v_roll uuid;
+declare r jsonb;
 begin
   assert private.new_label_code() like 'LR-______', 'new codes start with LR-';
-  -- A label printed before the rename (LD-) still works.
-  select id into v_roll from public.label_rolls where seller_id = '20000000-0000-4000-8000-000000000002' limit 1;
-  insert into public.labels (code, roll_id, seller_id) values ('LD-ZZZZZZ', v_roll, '20000000-0000-4000-8000-000000000002');
-  assert private.normalize_code(' ld-zzzzzz ') = 'LD-ZZZZZZ', 'old codes normalize';
-  delete from public.labels where code = 'LD-ZZZZZZ';
+  -- LD- codes are retired: no label can have one.
+  assert not exists (select 1 from public.labels where code like 'LD-%'), 'no LD- labels left';
+  perform pg_temp.expect_error($q$insert into public.labels (code, roll_id, seller_id) select 'LD-ZZZZZZ', roll_id, seller_id from public.labels limit 1$q$, '%labels_code_check%');
   perform pg_temp.expect_error($q$insert into public.labels (code, roll_id, seller_id) select 'XX-ZZZZZZ', roll_id, seller_id from public.labels limit 1$q$, '%labels_code_check%');
   assert (select count(*) from public.labels where code like 'LR-%') > 100, 'example labels use LR-';
   assert (select full_name from public.profiles where id = '10000000-0000-4000-8000-000000000004') = 'Local Root team', 'example admin renamed';

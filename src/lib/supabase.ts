@@ -30,5 +30,7 @@ export function errorMessage(e: unknown, fallback = 'Something went wrong. Try a
   if (!m) return fallback
   if (/failed to fetch|network/i.test(m)) return 'No connection. Check your signal and try again.'
   if (/JWT|not authenticated|Sign in first/i.test(m)) return 'Sign in first.'
+  // A server function the site expects isn't on the database yet (e.g. a migration not pushed).
+  if (/could not find the function|schema cache/i.test(m)) return 'This isn’t available right now. Try again in a little while.'
   return m
 }

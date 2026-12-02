@@ -3,6 +3,9 @@ import { ArrowRight, BadgeCheck, ChartLine, Check, MapPin, Phone, ScanLine, Shie
 import { PublicLayout } from '@/components/PublicLayout'
 import { ProductIcon } from '@/components/ProductIcon'
 import { useAuth } from '@/lib/auth'
+import { EXAMPLE_LABEL } from '@/lib/demo'
+import { whenText } from '@/lib/format'
+import { useBatch, useProducts } from '@/lib/queries'
 import { useTitle } from '@/lib/title'
 
 const STEPS = [
@@ -62,46 +65,7 @@ export default function Landing() {
 
           <div className="relative">
             <div className="absolute -inset-4 -z-0 rounded-[28px] bg-gradient-to-br from-tide-soft to-kelp-soft lg:-inset-8" aria-hidden />
-            <div className="card relative gap-4! rounded-[20px]! p-6! shadow-pop!" aria-label="Example: a verified lobster label">
-              <div className="flex items-center gap-4">
-                <div className="tile sea size-[72px]!">
-                  <ProductIcon icon="lobster" />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="badge">
-                    <BadgeCheck /> Verified local catch
-                  </span>
-                  <b className="font-display text-[24px] leading-none">Live lobster</b>
-                  <span className="mono small">LR-8F3K2Q</span>
-                </div>
-              </div>
-              <ol className="timeline">
-                <li>
-                  <div>
-                    <b>Caught</b>
-                    <span>Lobster Fishing Area 25 · Marie-Claire II</span>
-                  </div>
-                </li>
-                <li>
-                  <div>
-                    <b>Landed</b>
-                    <span>Pointe-du-Chêne wharf, this morning</span>
-                  </div>
-                </li>
-                <li className="todo">
-                  <div>
-                    <b>With you</b>
-                    <span>After pickup</span>
-                  </div>
-                </li>
-              </ol>
-              <div className="flex items-center justify-between border-t border-line pt-4">
-                <span className="small">Scanned with a phone camera</span>
-                <Link to="/l/LR-8F3K2Q" className="link text-[14px]!">
-                  Open this label →
-                </Link>
-              </div>
-            </div>
+            <ExampleLabel />
           </div>
         </div>
       </section>
@@ -250,5 +214,61 @@ export default function Landing() {
         </div>
       </section>
     </PublicLayout>
+  )
+}
+
+/**
+ * The real example label, read from its batch so it always matches the label
+ * page: Marc's catch follows the seasons (smelt in winter, snow crab in spring,
+ * lobster in late summer). Reading the batch doesn't count as a scan. Until it
+ * loads, or if the example data is gone, it shows what is true all year.
+ */
+function ExampleLabel() {
+  const batch = useBatch(EXAMPLE_LABEL.batchId).data
+  const product = useProducts().data?.find((p) => p.slug === batch?.product_id)
+  const name = product?.name ?? 'Marc’s latest catch'
+  const caught = batch ? [batch.origin_text, batch.source_text].filter(Boolean).join(' · ') : 'Marie-Claire II'
+  const landed = batch ? `${batch.when_text ?? whenText(batch.caught_or_harvested_at)} · ${batch.pickup_place}` : 'Pointe-du-Chêne wharf'
+  return (
+    <div className="card relative gap-4! rounded-[20px]! p-6! shadow-pop!" aria-label={`Example: a verified label on ${name.toLowerCase()}`}>
+      <div className="flex items-center gap-4">
+        <div className="tile sea size-[72px]!">
+          <ProductIcon icon={product?.icon ?? 'fish'} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="badge">
+            <BadgeCheck /> Verified local catch
+          </span>
+          <b className="font-display text-[24px] leading-none">{name}</b>
+          <span className="mono small">{EXAMPLE_LABEL.code}</span>
+        </div>
+      </div>
+      <ol className="timeline">
+        <li>
+          <div>
+            <b>Caught</b>
+            <span>{caught}</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>Landed</b>
+            <span>{landed}</span>
+          </div>
+        </li>
+        <li className="todo">
+          <div>
+            <b>With you</b>
+            <span>After pickup</span>
+          </div>
+        </li>
+      </ol>
+      <div className="flex items-center justify-between border-t border-line pt-4">
+        <span className="small">Scanned with a phone camera</span>
+        <Link to={`/l/${EXAMPLE_LABEL.code}`} className="link text-[14px]!">
+          Open this label →
+        </Link>
+      </div>
+    </div>
   )
 }

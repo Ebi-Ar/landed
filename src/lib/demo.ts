@@ -29,6 +29,9 @@ export const DEMO_ACCOUNTS = [
   },
 ] as const
 
+/** The label on Marc's catch, shown on the home page. Its batch keeps this id all year while the catch follows the seasons. */
+export const EXAMPLE_LABEL = { code: 'LR-8F3K2Q', batchId: '30000000-0000-4000-8000-000000000001' } as const
+
 export const SAMPLE_LABELS = [
   { code: 'LR-8F3K2Q', text: 'A real label on Marc’s latest catch', tone: 'kelp' },
   { code: 'LR-0X4K8L', text: 'A real label that someone copied', tone: 'warn' },

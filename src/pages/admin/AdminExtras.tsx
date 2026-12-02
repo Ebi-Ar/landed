@@ -160,7 +160,7 @@ export function EmailSettings() {
           <dt>API key</dt>
           <dd>{s.key_set ? `Saved (${s.key_hint})` : 'Not set'}</dd>
           <dt>Sends from</dt>
-          <dd>{s.from ?? 'Landed <onboarding@resend.dev> (Resend’s test address)'}</dd>
+          <dd>{s.from ?? 'Local Root <onboarding@resend.dev> (Resend’s test address)'}</dd>
           <dt>Links go to</dt>
           <dd>{s.site_url}</dd>
         </dl>
@@ -192,7 +192,7 @@ export function EmailSettings() {
           </label>
           <label className="field">
             Sender
-            <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder={s.from ?? 'Landed <hello@your-domain.ca>'} />
+            <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder={s.from ?? 'Local Root <hello@your-domain.ca>'} />
           </label>
           {save.error && <Alert tone="bad">{errorMessage(save.error)}</Alert>}
           <div className="flex flex-wrap gap-2">

@@ -23,7 +23,7 @@ export default function Verify() {
   }
   return (
     <>
-      <PageTitle title="Is it really local?" docTitle="Check a label" sub="Scan the Landed label on a box, bag or menu, or type its code, to see who caught or grew it." />
+      <PageTitle title="Is it really local?" docTitle="Check a label" sub="Scan the Local Root label on a box, bag or menu, or type its code, to see who caught or grew it." />
       <form
         className="card"
         onSubmit={(e) => {
@@ -33,7 +33,7 @@ export default function Verify() {
       >
         <label className="field" htmlFor="code">
           Label code
-          <input id="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="LD-8F3K2Q" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+          <input id="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="LR-8F3K2Q" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
         </label>
         <button className="btn" type="submit">
           Check this label
@@ -58,7 +58,7 @@ export default function Verify() {
         ))}
       </div>
       <Sheet open={scan} onClose={() => setScan(false)} label="Scan a label">
-        <h2>Scan a Landed label</h2>
+        <h2>Scan a Local Root label</h2>
         {scan && (
           <QrScanner
             onResult={(text) => {

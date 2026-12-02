@@ -8,7 +8,7 @@ import { useTitle } from '@/lib/title'
 const STEPS = [
   { Icon: MapPin, title: 'Find it near you', text: 'See farms, wharves, pickup spots and markets on one map. A filled pin means the seller is there right now.' },
   { Icon: ShoppingBag, title: 'Order for pickup', text: 'Reserve what you want and pay the seller when you pick it up. No card, no fees for buyers.' },
-  { Icon: ScanLine, title: 'Scan the label', text: 'Every batch carries a Landed label. Scan it with your phone camera to see who caught or grew it, where and when.' },
+  { Icon: ScanLine, title: 'Scan the label', text: 'Every batch carries a Local Root label. Scan it with your phone camera to see who caught or grew it, where and when.' },
 ]
 
 const SELLER_POINTS = [
@@ -20,10 +20,10 @@ const SELLER_POINTS = [
 
 const FAQ: Array<[string, string]> = [
   ['Does it cost anything to buy?', 'No. Browsing, ordering and checking labels are free. You pay the seller directly at pickup, the way you would at the wharf or the farm stand.'],
-  ['Who can sell on Landed?', 'Licensed fishers and registered farms in New Brunswick. We check every seller’s fishing licence and boat, or farm registration, before they can activate labels.'],
+  ['Who can sell on Local Root?', 'Licensed fishers and registered farms in New Brunswick. We check every seller’s fishing licence and boat, or farm registration, before they can activate labels.'],
   ['How do the labels work?', 'Each label is a random code printed on a QR sticker. A seller can only activate labels from their own roll, and only after the batch passes our checks. If a label is copied or made up, the label page says so.'],
-  ['Where is Landed available?', 'We’re starting in southeast New Brunswick: Moncton, Shediac, Bouctouche, Sackville and the coast around them.'],
-  ['What does “Preview” mean?', 'Landed works end to end today, but the sellers, listings and prices you see are examples while we sign up our first fishers and farmers. Nothing you order from an example seller will be fulfilled.'],
+  ['Where is Local Root available?', 'We’re starting in southeast New Brunswick: Moncton, Shediac, Bouctouche, Sackville and the coast around them.'],
+  ['What does “Preview” mean?', 'Local Root works end to end today, but the sellers, listings and prices you see are examples while we sign up our first fishers and farmers. Nothing you order from an example seller will be fulfilled.'],
 ]
 
 export default function Landing() {
@@ -40,7 +40,7 @@ export default function Landing() {
             <span className="eyebrow">Local food · New Brunswick</span>
             <h1 className="text-[44px]! leading-[1.02]! tracking-[-0.015em]! sm:text-[56px]! lg:text-[68px]!">Local food, straight from the boat and the field.</h1>
             <p className="m-0 max-w-[540px] text-[19px] leading-relaxed text-muted">
-              Landed connects New Brunswick fishers and farmers with the people who eat their food. Find it on a map, order for pickup, and scan any label to see
+              Local Root connects New Brunswick fishers and farmers with the people who eat their food. Find it on a map, order for pickup, and scan any label to see
               exactly where it came from.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -48,7 +48,7 @@ export default function Landing() {
                 Shop local food <ArrowRight />
               </Link>
               <Link to={sellHref} className="btn alt px-7! sm:w-auto!">
-                Sell on Landed
+                Sell on Local Root
               </Link>
             </div>
             <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[15px] text-muted">
@@ -72,7 +72,7 @@ export default function Landing() {
                     <BadgeCheck /> Verified local catch
                   </span>
                   <b className="font-display text-[24px] leading-none">Live lobster</b>
-                  <span className="mono small">LD-8F3K2Q</span>
+                  <span className="mono small">LR-8F3K2Q</span>
                 </div>
               </div>
               <ol className="timeline">
@@ -97,7 +97,7 @@ export default function Landing() {
               </ol>
               <div className="flex items-center justify-between border-t border-line pt-4">
                 <span className="small">Scanned with a phone camera</span>
-                <Link to="/l/LD-8F3K2Q" className="link text-[14px]!">
+                <Link to="/l/LR-8F3K2Q" className="link text-[14px]!">
                   Open this label →
                 </Link>
               </div>
@@ -135,7 +135,7 @@ export default function Landing() {
             <span className="eyebrow text-[#6cc797]!">Trust you can scan</span>
             <h2 className="text-[34px]! leading-tight lg:text-[42px]!">Know it’s really local, not just labelled local</h2>
             <p className="m-0 text-[18px] leading-relaxed opacity-80">
-              Every Landed label is a one-time code tied to one seller and one batch. When you scan it, Landed checks the code on the spot and tells you if
+              Every Local Root label is a one-time code tied to one seller and one batch. When you scan it, Local Root checks the code on the spot and tells you if
               something is off: a copied label, a made-up code, or food that should have been sold weeks ago.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -151,7 +151,7 @@ export default function Landing() {
             {[
               ['Verified', 'Real label, right seller, right batch', 'bg-[#6cc797]'],
               ['Copied', 'A real label scanned on too many phones or too far from the sale', 'bg-[#e3c64b]'],
-              ['Not a Landed label', 'A code we never issued', 'bg-[#f08080]'],
+              ['Not a Local Root label', 'A code we never issued', 'bg-[#f08080]'],
             ].map(([t, d, dot]) => (
               <li key={t} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/5 p-5">
                 <i className={`mt-1.5 size-3 flex-none rounded-full ${dot}`} />
@@ -172,7 +172,7 @@ export default function Landing() {
             <span className="eyebrow">For fishers and farmers</span>
             <h2 className="text-[34px]! leading-tight lg:text-[42px]!">Sell to your neighbours without giving up your day</h2>
             <p className="m-0 text-[18px] leading-relaxed text-muted">
-              Landed is the simplest way to sell direct: one roll of labels for everything you sell, a fair price you can see before you set yours, and buyers who
+              Local Root is the simplest way to sell direct: one roll of labels for everything you sell, a fair price you can see before you set yours, and buyers who
               come to you.
             </p>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -191,9 +191,9 @@ export default function Landing() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {[
-              { Icon: ChartLine, title: 'Fair price, every day', text: 'The Landed Price Index shows the local range for each product, worked out every night.' },
+              { Icon: ChartLine, title: 'Fair price, every day', text: 'The Local Root Price Index shows the local range for each product, worked out every night.' },
               { Icon: Tag, title: 'One roll of labels', text: 'Blank labels work for lobster, potatoes or honey. Scan one and you’re live.' },
-              { Icon: Phone, title: 'Buyers call you', text: 'Show your number if you want to. Hide it and buyers order through Landed instead.' },
+              { Icon: Phone, title: 'Buyers call you', text: 'Show your number if you want to. Hide it and buyers order through Local Root instead.' },
               { Icon: BadgeCheck, title: 'A verified badge', text: 'Your licence or farm registration is checked once, then shown on every label.' },
             ].map(({ Icon, title, text }) => (
               <div key={title} className="card gap-3! p-5!">

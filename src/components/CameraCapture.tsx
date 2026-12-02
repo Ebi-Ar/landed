@@ -103,7 +103,7 @@ export function CameraCapture({ onCapture }: { onCapture: (p: CapturedPhoto) => 
             {state === 'error' ? (
               <div className="flex flex-col items-center gap-2">
                 <CameraOff className="size-7" />
-                The camera isn’t available. Allow camera access for Landed in your browser settings, then try again.
+                The camera isn’t available. Allow camera access for Local Root in your browser settings, then try again.
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2">

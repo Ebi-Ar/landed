@@ -54,7 +54,7 @@ export default function PrintRoll() {
         {labels.map((l) => (
           <div key={l.code} className="flex break-inside-avoid flex-col items-center gap-1 rounded-lg border border-dashed border-[#9fb3b8] p-2 text-center">
             <div className="flex items-center gap-1 text-[11px] font-bold">
-              <LogoMark size={14} /> Landed
+              <LogoMark size={14} /> Local Root
             </div>
             <QRCodeSVG value={labelUrl(l.code)} size={104} level="M" marginSize={1} fgColor="#0F2A33" />
             <div className="mono text-[13px]">{l.code}</div>

@@ -88,7 +88,7 @@ export interface Product {
   shelf_days: number
   boat_limit: number | null
   sort: number
-  /** False for foods Landed can't sell (e.g. mackerel while the fishery is closed). */
+  /** False for foods Local Root can't sell (e.g. mackerel while the fishery is closed). */
   sellable: boolean
   /** Plain-language rule: why it can't be sold, or how its season works. */
   rules_note: string | null

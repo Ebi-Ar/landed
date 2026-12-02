@@ -24,7 +24,7 @@ type Layer = StyleSpec['layers'][number]
 type Scheme = 'light' | 'dark'
 
 /* ------------------------------------------------------------------ basemap
-   OpenFreeMap's Positron style (free, no key), recoloured to the Landed tokens
+   OpenFreeMap's Positron style (free, no key), recoloured to the Local Root tokens
    in index.css and stripped of anything a buyer doesn't need. */
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 

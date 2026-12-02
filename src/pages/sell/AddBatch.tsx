@@ -159,7 +159,7 @@ export default function AddBatch() {
     if (!p) return setError('Pick what this batch is')
     if (!q || q <= 0) return setError('Add how much you have')
     if (!pr || pr <= 0) return setError('Add your price')
-    if (!photo) return setError('Take a photo in Landed first')
+    if (!photo) return setError('Take a photo in Local Root first')
     setBusy(true)
     try {
       const path = `${seller!.id}/${crypto.randomUUID()}.jpg`
@@ -221,13 +221,13 @@ export default function AddBatch() {
       <>
         <div>
           <h1>Add a batch</h1>
-          <p className="sub">Peel a blank label off your Landed roll and scan it. You’ll pick what it is next.</p>
+          <p className="sub">Peel a blank label off your Local Root roll and scan it. You’ll pick what it is next.</p>
         </div>
         <div className="labelcard">
           <BlankLabelArt />
           <div>
             <div className="small">Blank label</div>
-            <div className="mono">LD-??????</div>
+            <div className="mono">LR-??????</div>
             <div className="small mt-1">Not set up yet · works for any product you sell</div>
           </div>
         </div>
@@ -249,7 +249,7 @@ export default function AddBatch() {
         >
           <label className="field">
             Or type the code under the QR
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="LD-XXXXXX" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="LR-XXXXXX" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
           </label>
           <button className="btn alt" disabled={busy || !typed.trim()}>
             {busy ? 'Checking…' : 'Use this label'}
@@ -304,7 +304,7 @@ export default function AddBatch() {
         </div>
         {p && pSeason && !pSeason.ok && (
           <Alert tone="warn" title={`${p.short_name} is out of season`}>
-            {pSeason.text}. You can still list it, but it will wait for the Landed team to check it before buyers see it.
+            {pSeason.text}. You can still list it, but it will wait for the Local Root team to check it before buyers see it.
           </Alert>
         )}
         {p && (
@@ -350,7 +350,7 @@ export default function AddBatch() {
                   <img src={photo.url} alt="Your batch photo" className="size-24 rounded-xl object-cover" />
                   <div className="flex flex-col gap-1">
                     <span className="small">
-                      Taken in Landed · just now · {photo.lat != null ? 'location saved' : <b className="text-warn">no location</b>}
+                      Taken in Local Root · just now · {photo.lat != null ? 'location saved' : <b className="text-warn">no location</b>}
                     </span>
                     <button type="button" className="link text-[13px]!" onClick={() => setCamera(true)}>
                       Retake
@@ -360,9 +360,9 @@ export default function AddBatch() {
               ) : (
                 <>
                   <button type="button" className="btn alt" onClick={() => setCamera(true)}>
-                    <Camera /> Take photo in Landed
+                    <Camera /> Take photo in Local Root
                   </button>
-                  <p className="small mt-1.5">Photos come from the Landed camera only, so the time and place are stamped automatically.</p>
+                  <p className="small mt-1.5">Photos come from the Local Root camera only, so the time and place are stamped automatically.</p>
                 </>
               )}
             </div>
@@ -403,7 +403,7 @@ export default function AddBatch() {
     return (
       <>
         <Alert tone="warn" title="Saved, but held for a review">
-          Not every check passed, so this batch isn’t on the map yet. The Landed team will look at it. Your label {result.code} stays blank until then.
+          Not every check passed, so this batch isn’t on the map yet. The Local Root team will look at it. Your label {result.code} stays blank until then.
         </Alert>
         <div className="card">
           <CheckList items={result.checks} />

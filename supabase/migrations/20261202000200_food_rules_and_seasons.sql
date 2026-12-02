@@ -1,4 +1,4 @@
--- Foods Landed can and can't sell, and seasons by fishing area.
+-- Foods Local Root can and can't sell, and seasons by fishing area.
 --
 -- Checked on 2026-12-02 against DFO notices (sources are stored with each rule):
 -- * Atlantic mackerel: the commercial fishery has been closed since 2022 and
@@ -106,7 +106,7 @@ begin
   if v_by_area then
     if not exists (select 1 from public.product_seasons s where s.product_id = p_product and s.area = p_area) then
       return jsonb_build_object('ok', false, 'detail',
-        pr.short_name || ': the season depends on your fishing area, and yours isn’t on file yet. Contact the Landed team to add it.');
+        pr.short_name || ': the season depends on your fishing area, and yours isn’t on file yet. Contact the Local Root team to add it.');
     end if;
     v_where := ' in ' || p_area;
   end if;
@@ -436,7 +436,7 @@ begin
   perform private.sample_user(u_buyer,  'buyer@example.com', 'landed-demo', 'Sam Gallant', '(506) 555-0101');
   perform private.sample_user(u_marc,   'marc@example.com',  'landed-demo', 'Marc Leblanc', '(506) 555-0142');
   perform private.sample_user(u_lise,   'lise@example.com',  'landed-demo', 'Lise Ouellette', '(506) 555-0187');
-  perform private.sample_user(u_admin,  'admin@example.com', null, 'Landed team', null);
+  perform private.sample_user(u_admin,  'admin@example.com', null, 'Local Root team', null);
   perform private.sample_user(u_bay,    'bayshore@example.com', null, 'Paul Cormier', '(506) 555-0119');
   perform private.sample_user(u_denise, 'denise@example.com', null, 'Denise Cormier', '(506) 555-0163');
   perform private.sample_user(u_verger, 'verger@example.com', null, 'Rémi Richard', '(506) 555-0128');
@@ -522,7 +522,7 @@ begin
     {"key":"product","label":"Right product","ok":true,"detail":"On the approved list"},
     {"key":"season","label":"In season","ok":true,"detail":"In season this month"},
     {"key":"amount","label":"Realistic amount","ok":true,"detail":"Realistic for one boat"},
-    {"key":"photo_time","label":"Photo is fresh","ok":true,"detail":"Photo taken in Landed"},
+    {"key":"photo_time","label":"Photo is fresh","ok":true,"detail":"Photo taken in Local Root"},
     {"key":"photo_place","label":"Photo place","ok":true,"detail":"Taken at the wharf"},
     {"key":"label","label":"Label belongs to you","ok":true,"detail":"On the seller''s roll"}]';
   v_checks_land := '[
@@ -530,7 +530,7 @@ begin
     {"key":"product","label":"Right product","ok":true,"detail":"Matches the season plan"},
     {"key":"season","label":"In season","ok":true,"detail":"In season this month"},
     {"key":"amount","label":"Realistic amount","ok":true,"detail":"Fits the expected harvest"},
-    {"key":"photo_time","label":"Photo is fresh","ok":true,"detail":"Photo taken in Landed"},
+    {"key":"photo_time","label":"Photo is fresh","ok":true,"detail":"Photo taken in Local Root"},
     {"key":"photo_place","label":"Photo place","ok":true,"detail":"Taken at the farm"},
     {"key":"label","label":"Label belongs to you","ok":true,"detail":"On the seller''s roll"}]';
 
@@ -585,12 +585,12 @@ begin
   -- Earlier rolls holding the labels already on those batches.
   for r in
     select * from (values
-      (s_marc,   array['LD-8F3K2Q', 'LD-4R7T1M', 'LD-0X4K8L'], array[b_lobster, b_herring, b_copied]),
-      (s_lise,   array['LD-9W2E6H', 'LD-3J8N5C', 'LD-6P1Q8V'], array[b_potatoes, b_carrots, b_squash]),
-      (s_bay,    array['LD-2K9D4S'], array[b_oysters]),
-      (s_denise, array['LD-5H3X7B'], array[b_scallops]),
-      (s_verger, array['LD-7M4A2Z'], array[b_apples]),
-      (s_kim,    array['LD-1C6F9R', 'LD-8B5Y3N'], array[b_maple, b_honey])
+      (s_marc,   array['LR-8F3K2Q', 'LR-4R7T1M', 'LR-0X4K8L'], array[b_lobster, b_herring, b_copied]),
+      (s_lise,   array['LR-9W2E6H', 'LR-3J8N5C', 'LR-6P1Q8V'], array[b_potatoes, b_carrots, b_squash]),
+      (s_bay,    array['LR-2K9D4S'], array[b_oysters]),
+      (s_denise, array['LR-5H3X7B'], array[b_scallops]),
+      (s_verger, array['LR-7M4A2Z'], array[b_apples]),
+      (s_kim,    array['LR-1C6F9R', 'LR-8B5Y3N'], array[b_maple, b_honey])
     ) as t(seller, codes, batch_ids)
   loop
     insert into public.label_rolls (seller_id, size, issued_at, issued_by, note)
@@ -646,15 +646,15 @@ begin
   -- ---------------------------------------------------------- scans
   for r in
     select * from (values
-      ('LD-8F3K2Q', array['Moncton', 'Shediac', 'Moncton']),
-      ('LD-4R7T1M', array['Shediac']),
-      ('LD-9W2E6H', array['Moncton', 'Dieppe', 'Moncton', 'Moncton', 'Dieppe', 'Moncton']),
-      ('LD-3J8N5C', array['Moncton', 'Moncton']),
-      ('LD-2K9D4S', array['Moncton', 'Cocagne', 'Moncton', 'Cocagne']),
-      ('LD-5H3X7B', array['Cap-Pelé', 'Cap-Pelé']),
-      ('LD-7M4A2Z', array['Moncton', 'Bouctouche', 'Moncton', 'Bouctouche', 'Moncton']),
-      ('LD-1C6F9R', array['Sussex', 'Sussex', 'Sussex']),
-      ('LD-8B5Y3N', array['Sussex'])
+      ('LR-8F3K2Q', array['Moncton', 'Shediac', 'Moncton']),
+      ('LR-4R7T1M', array['Shediac']),
+      ('LR-9W2E6H', array['Moncton', 'Dieppe', 'Moncton', 'Moncton', 'Dieppe', 'Moncton']),
+      ('LR-3J8N5C', array['Moncton', 'Moncton']),
+      ('LR-2K9D4S', array['Moncton', 'Cocagne', 'Moncton', 'Cocagne']),
+      ('LR-5H3X7B', array['Cap-Pelé', 'Cap-Pelé']),
+      ('LR-7M4A2Z', array['Moncton', 'Bouctouche', 'Moncton', 'Bouctouche', 'Moncton']),
+      ('LR-1C6F9R', array['Sussex', 'Sussex', 'Sussex']),
+      ('LR-8B5Y3N', array['Sussex'])
     ) as t(code, cities)
   loop
     continue when not exists (select 1 from public.labels l where l.code = r.code);
@@ -665,7 +665,7 @@ begin
     end loop;
   end loop;
 
-  -- LD-0X4K8L: 47 scans, nearly all far from the wharf it was sold at.
+  -- LR-0X4K8L: 47 scans, nearly all far from the wharf it was sold at.
   for v_i in 1..47 loop
     if v_i <= 2 then
       v_city := 'Moncton'; v_km := 25;
@@ -677,14 +677,14 @@ begin
       v_city := 'Montréal'; v_km := 880;
     end if;
     insert into public.scans (label_code, scanned_at, city, region, country, device_hash, km_from_sale, result)
-    values ('LD-0X4K8L', v_old_at + make_interval(hours => 3 + v_i * 2), v_city,
+    values ('LR-0X4K8L', v_old_at + make_interval(hours => 3 + v_i * 2), v_city,
             case v_city when 'Halifax' then 'NS' when 'Toronto' then 'ON' when 'Montréal' then 'QC' else 'NB' end, 'CA',
             md5('sample-device-copied-' || v_i), v_km, 'active');
   end loop;
 
   insert into public.flags (kind, label_code, batch_id, seller_id, details, created_at) values
-    ('too_many_scans', 'LD-0X4K8L', b_copied, s_marc, '{"devices": 47, "limit": 30}', v_now - interval '3 days'),
-    ('far_scans', 'LD-0X4K8L', b_copied, s_marc, '{"devices": 45, "cities": ["Halifax", "Toronto", "Montréal"]}', v_now - interval '4 days');
+    ('too_many_scans', 'LR-0X4K8L', b_copied, s_marc, '{"devices": 47, "limit": 30}', v_now - interval '3 days'),
+    ('far_scans', 'LR-0X4K8L', b_copied, s_marc, '{"devices": 45, "cities": ["Halifax", "Toronto", "Montréal"]}', v_now - interval '4 days');
 
   -- ---------------------------------------------------------- price points
   perform private.sample_prices();
@@ -759,7 +759,7 @@ begin
   -- The label: exists, mine, blank, unused. Lock it so it can't be used twice at once.
   select * into l from public.labels where code = v_code for update;
   if not found then
-    raise exception 'This label was never issued by Landed' using errcode = 'P0001';
+    raise exception 'This label was never issued by Local Root' using errcode = 'P0001';
   elsif l.seller_id <> v_seller.id then
     raise exception 'This label belongs to another seller' using errcode = 'P0001';
   elsif l.status <> 'blank' or l.batch_id is not null then
@@ -771,7 +771,7 @@ begin
     raise exception 'Pick a product' using errcode = 'P0001';
   end if;
   if not pr.sellable then
-    raise exception '% can’t be sold on Landed. %', pr.name, coalesce(pr.rules_note, '') using errcode = 'P0001';
+    raise exception '% can’t be sold on Local Root. %', pr.name, coalesce(pr.rules_note, '') using errcode = 'P0001';
   end if;
   if p_qty is null or p_qty <= 0 or p_qty > 100000 then
     raise exception 'Add how much you have' using errcode = 'P0001';
@@ -861,9 +861,9 @@ begin
       and p_photo_taken_at <= now() + interval '5 minutes'
       and now() - p_photo_taken_at <= v_max_age
       and exists (select 1 from storage.objects o where o.bucket_id = 'batch-photos' and o.name = p_photo_path);
-  v_detail := case when v_ok then 'Photo taken in Landed ' || greatest(0, round(extract(epoch from now() - p_photo_taken_at) / 60))::text || ' min ago'
-                   when p_photo_path is null then 'No photo yet. Take one in Landed.'
-                   else 'Take the photo in Landed within ' || case when v_sea then private.cfg_num('checks.photo_max_hours_sea', 12)::text || ' hours' else private.cfg_num('checks.photo_max_days_land', 7)::text || ' days' end || ' of listing' end;
+  v_detail := case when v_ok then 'Photo taken in Local Root ' || greatest(0, round(extract(epoch from now() - p_photo_taken_at) / 60))::text || ' min ago'
+                   when p_photo_path is null then 'No photo yet. Take one in Local Root.'
+                   else 'Take the photo in Local Root within ' || case when v_sea then private.cfg_num('checks.photo_max_hours_sea', 12)::text || ' hours' else private.cfg_num('checks.photo_max_days_land', 7)::text || ' days' end || ' of listing' end;
   v_checks := v_checks || jsonb_build_object('key', 'photo_time', 'label', 'Photo is fresh', 'ok', v_ok, 'detail', v_detail);
 
   -- 6. Photo place: within about 5 km of the seller's farm, wharf or pickup spot.
@@ -878,7 +878,7 @@ begin
     v_detail := 'Skipped for the demo account' || coalesce(' (' || round(v_km::numeric, 1)::text || ' km away)', '');
   else
     v_ok := v_km is not null and v_km <= v_radius;
-    v_detail := case when v_km is null then 'No location on the photo. Allow location for Landed and retake it.'
+    v_detail := case when v_km is null then 'No location on the photo. Allow location for Local Root and retake it.'
                      when v_ok then 'Taken ' || round(v_km::numeric, 1)::text || ' km from your ' || case when v_sea then 'wharf or pickup spot' else 'farm or pickup spot' end
                      else 'Taken ' || round(v_km::numeric)::text || ' km from your ' || case when v_sea then 'wharf or pickup spot' else 'farm or pickup spot' end end;
   end if;
@@ -986,7 +986,7 @@ begin
    where i <= 6 and coalesce(trim(c ->> 'number'), '') <> '';
 
   delete from public.seller_products where seller_id = v_id;
-  -- Only foods Landed can sell. For lobster, also the fishing area (its season depends on it).
+  -- Only foods Local Root can sell. For lobster, also the fishing area (its season depends on it).
   insert into public.seller_products (seller_id, product_id, area)
   select v_id, pr.slug,
          (select s.area from public.product_seasons s where s.product_id = pr.slug and s.area = p -> 'areas' ->> pr.slug limit 1)
@@ -1053,10 +1053,4 @@ update public.products set rules_checked_on = '2026-12-02',
   rules_note = 'Sold whole. Filleting counts as processing in New Brunswick and needs a processing licence.'
 where slug = 'haddock';
 
--- Rebuild a running example world now, instead of waiting for 6 a.m.
-do $$
-begin
-  if exists (select 1 from public.sellers where is_sample) then
-    perform private.load_sample_world();
-  end if;
-end $$;
+-- The running example world is rebuilt at the end of the Local Root migration (20261202000600).

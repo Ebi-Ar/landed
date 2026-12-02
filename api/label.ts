@@ -65,9 +65,9 @@ export default async function handler(req: Request): Promise<Response> {
 
   try {
     const r = await fetch(`${base.replace(/\/$/, '')}/rest/v1/rpc/lookup_label`, { method: 'POST', headers, body: JSON.stringify(body) })
-    if (!r.ok) return json({ status: 'error', code, message: 'Couldn’t reach Landed. Try again in a moment.' }, 502)
+    if (!r.ok) return json({ status: 'error', code, message: 'Couldn’t reach Local Root. Try again in a moment.' }, 502)
     return json(await r.json())
   } catch {
-    return json({ status: 'error', code, message: 'Couldn’t reach Landed. Try again in a moment.' }, 502)
+    return json({ status: 'error', code, message: 'Couldn’t reach Local Root. Try again in a moment.' }, 502)
   }
 }

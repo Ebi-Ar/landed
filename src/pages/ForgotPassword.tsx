@@ -23,7 +23,7 @@ export default function ForgotPassword() {
         <div>
           <h1>Check your email</h1>
           <p className="sub">
-            If there’s a Landed account for <b className="text-ink">{email}</b>, we’ve sent a link to choose a new password. It works for one hour. Check your spam
+            If there’s a Local Root account for <b className="text-ink">{email}</b>, we’ve sent a link to choose a new password. It works for one hour. Check your spam
             folder if it doesn’t arrive in a few minutes.
           </p>
         </div>

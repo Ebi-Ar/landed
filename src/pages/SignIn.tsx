@@ -13,7 +13,7 @@ export function AuthFrame({ children, title }: { children: ReactNode; title?: st
   return (
     <div className="grid min-h-dvh bg-surface lg:grid-cols-[1fr_minmax(0,0.9fr)]">
       <div className="flex flex-col px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-8 lg:px-12">
-        <Link to="/" className="self-start" aria-label="Landed home">
+        <Link to="/" className="self-start" aria-label="Local Root home">
           <Logo />
         </Link>
         <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center gap-6 py-10">{children}</div>
@@ -98,11 +98,11 @@ export default function SignIn() {
         </button>
       </form>
       <p className="m-0 text-center text-[15px] text-muted">
-        New to Landed? <Link to={`/signup?next=${encodeURIComponent(next)}`}>Create an account</Link>
+        New to Local Root? <Link to={`/signup?next=${encodeURIComponent(next)}`}>Create an account</Link>
       </p>
       <div className="flex flex-col items-center gap-1 border-t border-line pt-5 text-center text-[14px] text-muted">
         <Link to="/shop">Just looking? Shop without an account</Link>
-        <Link to="/try">Or try Landed with an example account</Link>
+        <Link to="/try">Or try Local Root with an example account</Link>
       </div>
     </AuthFrame>
   )

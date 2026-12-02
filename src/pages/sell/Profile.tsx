@@ -83,7 +83,7 @@ export default function Profile() {
     },
     onSuccess: () => {
       auth.refreshMe()
-      toast('Roll requested. The Landed team will mail it out.')
+      toast('Roll requested. The Local Root team will mail it out.')
     },
   })
 
@@ -183,7 +183,7 @@ export default function Profile() {
             </div>
           ))}
         </dl>
-        <p className="small m-0">Only you and the Landed team can see these.</p>
+        <p className="small m-0">Only you and the Local Root team can see these.</p>
       </div>
 
       <div className="card">

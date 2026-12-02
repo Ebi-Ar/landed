@@ -58,7 +58,7 @@ export function QrScanner({ onResult, hint = 'Point your camera at the label…'
             ) : (
               <div className="flex flex-col items-center gap-2">
                 <CameraOff className="size-7" />
-                The camera isn’t available here. Allow camera access for Landed, or type the code instead.
+                The camera isn’t available here. Allow camera access for Local Root, or type the code instead.
               </div>
             )}
           </div>

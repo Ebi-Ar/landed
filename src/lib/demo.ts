@@ -30,7 +30,7 @@ export const DEMO_ACCOUNTS = [
 ] as const
 
 export const SAMPLE_LABELS = [
-  { code: 'LD-8F3K2Q', text: 'A real label on Marc’s latest catch', tone: 'kelp' },
-  { code: 'LD-0X4K8L', text: 'A real label that someone copied', tone: 'warn' },
-  { code: 'LD-QQ7Z2W', text: 'A made-up label', tone: 'bad' },
+  { code: 'LR-8F3K2Q', text: 'A real label on Marc’s latest catch', tone: 'kelp' },
+  { code: 'LR-0X4K8L', text: 'A real label that someone copied', tone: 'warn' },
+  { code: 'LR-QQ7Z2W', text: 'A made-up label', tone: 'bad' },
 ] as const

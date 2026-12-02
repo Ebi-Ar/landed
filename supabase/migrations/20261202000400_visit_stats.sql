@@ -4,7 +4,7 @@
 -- random salt that changes every day, plus their network address and browser.
 -- That counts people once per day, but the address is never stored, and once
 -- the day's salt is deleted (after two days) nobody can follow a person across
--- days. Bots, preview crawlers and the Landed team's own visits aren't counted.
+-- days. Bots, preview crawlers and the Local Root team's own visits aren't counted.
 
 create table private.visit_salts (
   day date primary key,

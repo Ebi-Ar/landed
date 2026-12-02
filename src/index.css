@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* ------------------------------------------------------------------ tokens
-   Landed brand: navy ink, tide teal (the sea), kelp green (the land and every
+   Local Root brand: navy ink, tide teal (the sea), kelp green (the land and every
    main action), slate for pickup spots. No orange, brown or purple anywhere.
    Light and dark, following the system setting. */
 :root {

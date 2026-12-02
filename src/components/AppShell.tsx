@@ -154,7 +154,7 @@ export function AppShell() {
       <PreviewBanner />
       <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-surface/85">
         <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-6 px-4 lg:h-16 lg:px-6">
-          <Link to="/" aria-label="Landed home" className="flex-none">
+          <Link to="/" aria-label="Local Root home" className="flex-none">
             <Logo />
           </Link>
           <nav className="hidden items-center lg:flex" aria-label={selling ? 'Selling' : 'Buying'}>
@@ -169,7 +169,7 @@ export function AppShell() {
             <ModeSwitch selling={selling} />
             {!isSeller && !selling && (
               <Link to="/sell/join" className="btn sm ghost hidden lg:inline-flex">
-                Sell on Landed
+                Sell on Local Root
               </Link>
             )}
             {/* Phones get Account as a tab when buying; sellers keep the menu up here. */}

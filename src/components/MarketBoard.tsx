@@ -36,7 +36,7 @@ function Change({ v }: { v: number }) {
 }
 
 /**
- * The market board: every food on one chart as % change, with the Landed Food
+ * The market board: every food on one chart as % change, with the Local Root Food
  * Index (the average of them all) on top. Pick up to four foods to compare.
  */
 export default function MarketBoard({
@@ -111,7 +111,7 @@ export default function MarketBoard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <span id="board-title" className="small font-semibold text-ink!">
-            Landed Food Index · {scope}
+            Local Root Food Index · {scope}
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className="stat">{pctText(board.indexChange)}</span>
@@ -154,7 +154,7 @@ export default function MarketBoard({
             <div
               className="h-[260px] w-full @3xl:h-[340px]"
               role="img"
-              aria-label={`Landed Food Index ${pctText(board.indexChange)} ${RANGE_WORDS[range]}. ${shown
+              aria-label={`Local Root Food Index ${pctText(board.indexChange)} ${RANGE_WORDS[range]}. ${shown
                 .map((s) => `${s.product.short_name} ${pctText(board.change[s.product.slug])}`)
                 .join(', ')}. Every food is listed with its change in the table next to the chart.`}
             >

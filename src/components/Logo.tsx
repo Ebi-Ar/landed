@@ -1,6 +1,6 @@
 import { clsx as cn } from 'clsx'
 
-/** Landed mark: two waves (the sea) under a sprouting leaf (the land). */
+/** Local Root mark: two waves (the sea) under a sprouting leaf (the land). */
 export function LogoMark({ size = 26, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden className={className}>
@@ -15,7 +15,7 @@ export function Logo({ size = 26, className }: { size?: number; className?: stri
   return (
     <span className={cn('inline-flex items-center gap-[7px] font-display text-[20px] font-bold tracking-[-0.02em] text-ink', className)}>
       <LogoMark size={size} />
-      Landed
+      Local Root
     </span>
   )
 }

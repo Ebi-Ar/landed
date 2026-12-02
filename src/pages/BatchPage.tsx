@@ -94,7 +94,7 @@ export default function BatchPage() {
 
       {b.status !== 'live' && (
         <Alert tone={b.status === 'held' ? 'warn' : 'info'} title={b.status === 'sold_out' ? 'Sold out' : b.status === 'held' ? 'Waiting for a review' : 'No longer listed'}>
-          {b.status === 'held' ? 'This batch didn’t pass every automatic check, so it isn’t on the map until the Landed team reviews it.' : 'You can’t order from this batch any more.'}
+          {b.status === 'held' ? 'This batch didn’t pass every automatic check, so it isn’t on the map until the Local Root team reviews it.' : 'You can’t order from this batch any more.'}
         </Alert>
       )}
 
@@ -119,7 +119,7 @@ export default function BatchPage() {
             </i>
             <div>
               <b>Verified seller</b>
-              <div className="small">{s?.verified_note ?? 'Checked by Landed'} when they joined</div>
+              <div className="small">{s?.verified_note ?? 'Checked by Local Root'} when they joined</div>
             </div>
           </li>
           <li className={checksOk ? 'ok' : 'wait'}>
@@ -155,7 +155,7 @@ export default function BatchPage() {
           </li>
           <li>
             <div>
-              <b>Labelled and listed on Landed</b>
+              <b>Labelled and listed on Local Root</b>
               <span>
                 by {s?.display_name ?? 'the seller'} · {qtyText(b.qty_total, p.unit)} in this batch
               </span>

@@ -1,4 +1,6 @@
-# Landed
+# Local Root
+
+Formerly Landed; renamed on 2026-12-02. Live at https://localroot.ca (the old `landed-nb.vercel.app` address still works).
 
 New Brunswick fishers and farmers list food, buyers find it on a map and order for pickup, and anyone can scan a label to check where it came from. Built by Fundy Five for H2A Canada.
 
@@ -30,7 +32,7 @@ Without the Supabase variables, the app shows a "not connected" screen instead o
    supabase link --project-ref <your-project-ref>
    supabase db push --include-seed
    ```
-3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. **Confirm email** is off (`enable_confirmations = false` in `supabase/config.toml`, pushed with `supabase config push`): Supabase's built-in mailer only delivers to the project team, so real people would never get the link. Account emails (password resets, email changes) go through Landed's own sender via the Send Email hook (`[auth.hook.send_email]`), so once the sender is on in **Admin → Email** you can turn confirmation back on.
+3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. **Confirm email** is off (`enable_confirmations = false` in `supabase/config.toml`, pushed with `supabase config push`): Supabase's built-in mailer only delivers to the project team, so real people would never get the link. Account emails (password resets, email changes) go through Local Root's own sender via the Send Email hook (`[auth.hook.send_email]`), so once the sender is on in **Admin → Email** you can turn confirmation back on.
 4. Give the admin account a password in the **SQL editor**. The repo never contains it:
    ```sql
    update auth.users set encrypted_password = extensions.crypt('<a strong password>', extensions.gen_salt('bf'))
@@ -47,7 +49,7 @@ Vercel deploys from GitHub as before. In **Project → Settings → Environment 
 | --- | --- |
 | `VITE_SUPABASE_URL` | Browser |
 | `VITE_SUPABASE_ANON_KEY` | Browser. This public key is limited by row-level security. |
-| `VITE_PUBLIC_URL` | The domain printed in QR labels, e.g. `https://landed-nb.vercel.app` |
+| `VITE_PUBLIC_URL` | The domain printed in QR labels, e.g. `https://localroot.ca` |
 | `VITE_DEMO_LOGINS` | `true` shows the demo sign-in buttons; set `false` for the pilot |
 | `SUPABASE_URL` | Label API, server side |
 | `SUPABASE_SERVICE_ROLE_KEY` | Label API, server side only. Never prefix it with `VITE_`. |
@@ -60,13 +62,13 @@ Vercel deploys from GitHub as before. In **Project → Settings → Environment 
 | Buyer (Sam Gallant) | `buyer@example.com` | `landed-demo` |
 | Marc Leblanc, fisher | `marc@example.com` | `landed-demo` |
 | Lise Ouellette, farmer | `lise@example.com` | `landed-demo` |
-| Landed team (admin) | `admin@example.com` | set it yourself (step 4 above) |
+| Local Root team (admin) | `admin@example.com` | set it yourself (step 4 above) |
 
-The **Try Landed** page (`/try`, linked from the home page and footer) has one-tap buttons for the first three. Set `VITE_DEMO_LOGINS=false` to hide them. Marc and Lise each have a demo roll of 50 blank labels. The codes stay the same after every reset, so a printed sheet keeps working. To print it, go to **Admin → Label rolls → Print sheet**.
+The **Try Local Root** page (`/try`, linked from the home page and footer) has one-tap buttons for the first three. Set `VITE_DEMO_LOGINS=false` to hide them. Marc and Lise each have a demo roll of 50 blank labels. The codes stay the same after every reset, so a printed sheet keeps working. To print it, go to **Admin → Label rolls → Print sheet**.
 
 **Admin → Demo → Reset demo** restores the sample world before each pitch, with times relative to now, so "Landed 2 h ago" is true again. It replaces only example data: real sellers and buyers keep their accounts, labels, batches, orders, scans and sales. The server also does this by itself every morning at 6 a.m. Moncton time (pg_cron), so anyone who opens the live site later still sees fresh listings. Change the hour or turn it off with `demo.reset_hour` and `demo.nightly_reset` in `supabase/thresholds.sql`.
 
-On the demo phones, open the site and use **Add to Home Screen** (Safari's share menu, or Chrome's menu). Landed then opens full screen with its own icon: sellers land on **Today**, everyone else on the map.
+On the demo phones, open the site and use **Add to Home Screen** (Safari's share menu, or Chrome's menu). Local Root then opens full screen with its own icon: sellers land on **Today**, everyone else on the map.
 
 ## Demo script (about 3 minutes, two phones)
 
@@ -77,11 +79,11 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 5. **Buyer phone:** the new batch appears in Shop, on the map and in the list. Order 5 lb for pickup at the wharf.
 6. Marc confirms, then marks it ready. The buyer phone updates.
 7. Hand a judge the labelled box. They scan it with their own phone camera and see the verified journey.
-8. Scan the copied label `LD-0X4K8L` and a fake one such as `LD-QQ7Z2W` to show the warnings.
+8. Scan the copied label `LR-0X4K8L` and a fake one such as `LR-QQ7Z2W` to show the warnings.
 
 ## How labels and trust work
 
-- A label is a random code (`LD-` plus 6 characters, with no look-alike characters) and the QR only links to `/l/<code>`. Admins issue codes in rolls, on the server.
+- A label is a random code (`LR-` plus 6 characters, with no look-alike characters; labels printed before the rename start with `LD-` and still work) and the QR only links to `/l/<code>`. Admins issue codes in rolls, on the server.
 - **Add batch:** the server checks that the label exists, is blank and comes from this seller's roll. It then runs the automatic checks: seller approved, right product, in season, realistic amount, fresh in-app photo, photo place, and label belongs to the seller. If everything passes, the label activates and the batch goes live. Otherwise the batch is **held** off the map until an admin reviews it.
 - **Label page:** every view looks the code up on the server and records a scan with only an approximate city and a hashed device id. Copy-detection rules flag codes that were never issued, blank labels, too many phones for the batch size, scans far from the sale, and scans long after the food should be gone.
 - To tune any threshold, edit `supabase/thresholds.sql` and run it again in the SQL editor.
@@ -99,7 +101,7 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 One sender, [Resend](https://resend.com) (free up to 3,000 emails a month), sends everything: password resets and other account emails (the Supabase Send Email hook calls `public.send_auth_email`), order updates for buyers, new-order emails for sellers, seller approvals, and notes to the team about new applications and contact messages. It's off until you switch it on in **Admin → Email**:
 
 1. Create a Resend account, add your domain under **Domains** and add the DNS records it shows at your domain provider.
-2. Create an API key with sending access. In **Admin → Email**, paste the key (it goes into Supabase Vault and is never shown again) and a sender on that domain, e.g. `Landed <hello@your-domain.ca>`.
+2. Create an API key with sending access. In **Admin → Email**, paste the key (it goes into Supabase Vault and is never shown again) and a sender on that domain, e.g. `Local Root <hello@your-domain.ca>`.
 3. Press **Send me a test**. The list below it shows what Resend did with every email.
 
 Until then nothing is sent and every email is logged as "not sent". Without your own domain, Resend's test sender only delivers to the address you signed up to Resend with. Example accounts (`@example.com`) never get email. Supabase's own limit of `email_sent` per hour (`[auth.rate_limit]`) still applies to account emails.
@@ -110,7 +112,7 @@ Real visitors, accounts, sellers, orders, label scans and price reports, with da
 
 ## Foods and seasons
 
-`products.sellable` and `products.rules_note` hold what Landed can sell and why (checked against DFO on 2026-12-02): Atlantic mackerel (commercial fishery closed since 2022) and striped bass (no commercial fishery since 1996) are not sellable; herring is fall only; haddock is sold whole, because filleting needs a processing licence. `public.product_seasons` holds seasons by fishing area (lobster LFAs 23, 25, 35, 36 and 38) and for smelt; other foods use `season_months`. A fisher picks their lobster area when applying, and each batch's "In season" check uses it. DFO moves the dates a few days each year, so check them each season.
+`products.sellable` and `products.rules_note` hold what Local Root can sell and why (checked against DFO on 2026-12-02): Atlantic mackerel (commercial fishery closed since 2022) and striped bass (no commercial fishery since 1996) are not sellable; herring is fall only; haddock is sold whole, because filleting needs a processing licence. `public.product_seasons` holds seasons by fishing area (lobster LFAs 23, 25, 35, 36 and 38) and for smelt; other foods use `season_months`. A fisher picks their lobster area when applying, and each batch's "In season" check uses it. DFO moves the dates a few days each year, so check them each season.
 
 ## Tests
 
@@ -138,7 +140,7 @@ supabase/tests/              local Postgres test harness and checks
 scripts/images/              sources for the link preview (og.png) and home-screen icons; rebuild with make.sh
 ```
 
-The link preview points at `https://landed-nb.vercel.app/og.png` (set in `index.html`). Change it there if the live address changes.
+The link preview points at `https://localroot.ca/og.png` (set in `index.html`). Change it there if the live address changes.
 
 ## Before the pilot
 

@@ -61,7 +61,7 @@ export function AccountMenu() {
           </div>
           <div className="flex flex-col p-1.5">
             <MenuLink to="/orders" icon={ShoppingBag} label="Your orders" />
-            {auth.isSeller ? <MenuLink to="/sell" icon={Store} label="Seller dashboard" /> : <MenuLink to="/sell/join" icon={Store} label="Sell on Landed" />}
+            {auth.isSeller ? <MenuLink to="/sell" icon={Store} label="Seller dashboard" /> : <MenuLink to="/sell/join" icon={Store} label="Sell on Local Root" />}
             <MenuLink to="/account" icon={Settings} label="Account settings" />
             {auth.isAdmin && <MenuLink to="/admin" icon={LayoutDashboard} label="Admin" />}
           </div>

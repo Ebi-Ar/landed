@@ -4,7 +4,7 @@ import './index.css'
 
 const root = createRoot(document.getElementById('root')!)
 
-// The public label page (/l/LD-XXXXXX, the QR target) must open fast on a phone
+// The public label page (/l/LR-XXXXXX, the QR target) must open fast on a phone
 // with weak signal, so it loads on its own: no router, map, charts or database
 // client. Everything else loads the full app.
 if (/^\/l\/[^/]+\/?$/i.test(window.location.pathname)) {

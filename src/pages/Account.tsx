@@ -53,11 +53,11 @@ export default function Account() {
       </form>
       <nav aria-label="More" className="card gap-0! p-1.5!">
         {[
-          ...(auth.isSeller ? [['Seller dashboard', '/sell', Store]] : [['Sell on Landed', '/sell/join', Store]]),
+          ...(auth.isSeller ? [['Seller dashboard', '/sell', Store]] : [['Sell on Local Root', '/sell/join', Store]]),
           ['Your orders', '/orders', ShoppingBag],
           ...(auth.isAdmin ? [['Admin', '/admin', LayoutDashboard]] : []),
           ['Help and contact', '/contact', LifeBuoy],
-          ['About Landed', '/about', Info],
+          ['About Local Root', '/about', Info],
           ['Privacy policy', '/privacy', Shield],
           ['Terms of use', '/terms', FileText],
         ].map(([label, to, Icon]) => {

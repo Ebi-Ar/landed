@@ -28,7 +28,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       <PreviewBanner />
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-surface/85">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-8 px-4 lg:px-6">
-          <Link to="/" aria-label="Landed home" className="flex-none">
+          <Link to="/" aria-label="Local Root home" className="flex-none">
             <Logo />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
@@ -45,7 +45,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-2">
             {userId && (
               <Link to={isSeller ? '/sell' : '/shop'} className="btn sm alt hidden sm:inline-flex">
-                {isSeller ? 'Seller dashboard' : 'Open Landed'}
+                {isSeller ? 'Seller dashboard' : 'Open Local Root'}
               </Link>
             )}
             <AccountMenu />

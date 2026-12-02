@@ -28,7 +28,7 @@ const dayText = (d: string, opts: Intl.DateTimeFormatOptions = { month: 'short',
 /** Friendly names for where visits came from. */
 function sourceName(s: string) {
   if (s === 'direct') return 'Typed or shared directly'
-  if (s === 'label scan') return 'Scanned a Landed label'
+  if (s === 'label scan') return 'Scanned a Local Root label'
   if (/facebook\.com$|^fb\.me$/.test(s)) return 'Facebook'
   if (/instagram\.com$/.test(s)) return 'Instagram'
   if (/^google\./.test(s)) return 'Google'
@@ -41,7 +41,7 @@ const PAGE_NAMES: Record<string, string> = {
   '/': 'Home page',
   '/shop': 'Shop',
   '/prices': 'Prices',
-  '/try': 'Try Landed',
+  '/try': 'Try Local Root',
   '/sellers': 'For sellers',
   '/signup': 'Sign up',
   '/signin': 'Sign in',
@@ -80,7 +80,7 @@ export default function TractionTab() {
 
   const since = t.tracking_since ? dayText(t.tracking_since, { month: 'long', day: 'numeric', year: 'numeric' }) : null
   const summary = [
-    `Landed traction${since ? ` (visits counted since ${since})` : ''}:`,
+    `Local Root traction${since ? ` (visits counted since ${since})` : ''}:`,
     `${n(t.visitors.period)} visits in the last ${t.days} days (${n(t.visitors.all)} in total)`,
     `${n(t.people.accounts)} accounts: ${n(t.people.buyers)} buyers and ${n(t.people.sellers)} sellers (${n(t.people.sellers_approved)} approved)`,
     `${n(t.activity.orders)} orders, ${n(t.activity.orders_picked_up)} picked up (${money(t.activity.sales_value)})`,
@@ -128,7 +128,7 @@ export default function TractionTab() {
 
       <div className="card">
         <h2>Accounts over time</h2>
-        <p className="small m-0">Real buyers and sellers. Example accounts and the Landed team aren’t counted.</p>
+        <p className="small m-0">Real buyers and sellers. Example accounts and the Local Root team aren’t counted.</p>
         <Accounts data={cumulative} />
       </div>
 
@@ -137,7 +137,7 @@ export default function TractionTab() {
           <h2>Where visits come from</h2>
           <RankList rows={t.sources.map((s) => ({ name: sourceName(s.name), value: s.visitors }))} empty="No visits yet." unit="visits" />
           <p className="small m-0">
-            Add <code>?ref=</code> to a link to see it here, e.g. <code>landed-nb.vercel.app/?ref=apex</code>.
+            Add <code>?ref=</code> to a link to see it here, e.g. <code>localroot.ca/?ref=apex</code>.
           </p>
         </div>
         <div className="card">
@@ -174,7 +174,7 @@ export default function TractionTab() {
 
       <p className="small m-0">
         {since ? `Visits are counted since ${since}, on the live site only. ` : 'Visits are counted on the live site only, starting with the first visit. '}
-        No cookies, and network addresses are never stored. Bots, previews and the Landed team’s own visits aren’t counted.
+        No cookies, and network addresses are never stored. Bots, previews and the Local Root team’s own visits aren’t counted.
       </p>
     </div>
   )

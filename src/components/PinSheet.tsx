@@ -44,7 +44,7 @@ export function PinSheet({ id, onPick }: { id: string; onPick: (id: string) => v
 
   if (id.startsWith('m:')) {
     const m = cat.marketById[id.slice(2)]
-    if (!m) return <p className="sub">This market isn’t on Landed any more.</p>
+    if (!m) return <p className="sub">This market isn’t on Local Root any more.</p>
     const sellers = cat.sellers.filter((s) => s.market_ids.includes(m.id))
     return (
       <>

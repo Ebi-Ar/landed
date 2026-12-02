@@ -14,7 +14,7 @@ export interface BoardRow {
 
 export interface Board {
   rows: BoardRow[]
-  /** % change of the Landed Food Index across the range. */
+  /** % change of the Local Root Food Index across the range. */
   indexChange: number
   /** % change of each food across the range. */
   change: Record<string, number>
@@ -26,7 +26,7 @@ const pct = (v: number, base: number) => Math.round((v / base - 1) * 1000) / 10
 
 /**
  * Put every food on one scale: % change since the first day in the range.
- * The Landed Food Index is the plain average of those changes, so each food
+ * The Local Root Food Index is the plain average of those changes, so each food
  * counts equally whatever its unit (a lb of lobster, a bag of potatoes).
  */
 export function buildBoard(items: PriceSummary[], range: BoardRange): Board {

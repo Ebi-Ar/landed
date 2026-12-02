@@ -1,18 +1,21 @@
-/** Label codes: LD- plus 6 characters. */
-export const CODE_RE = /^LD-[A-Z0-9]{6}$/
+import { SITE } from './site'
+
+/** Label codes: LR- plus 6 characters. Labels printed before the rename start with LD- and still work. */
+export const CODE_RE = /^L[DR]-[A-Z0-9]{6}$/
 
 export function normalizeCode(input: string) {
   let s = input.trim().toUpperCase().replace(/\s+/g, '')
-  // A scanned QR is a full URL: https://<domain>/l/LD-XXXXXX
-  const m = /\/L\/(LD-[A-Z0-9]{6})/.exec(s)
+  // A scanned QR is a full URL: https://<domain>/l/LR-XXXXXX
+  const m = /\/L\/(L[DR]-[A-Z0-9]{6})/.exec(s)
   if (m) s = m[1]
-  if (/^LD[A-Z0-9]{6}$/.test(s)) s = 'LD-' + s.slice(2)
+  if (/^L[DR][A-Z0-9]{6}$/.test(s)) s = s.slice(0, 2) + '-' + s.slice(2)
   return s
 }
 
+/** The address printed in QR labels: always the live site, so a label printed anywhere works. */
 export function publicBase() {
   const env = import.meta.env.VITE_PUBLIC_URL as string | undefined
-  return (env || window.location.origin).replace(/\/$/, '')
+  return (env || SITE.url).replace(/\/$/, '')
 }
 
 /** What a QR label points to: the public label page, nothing else. */

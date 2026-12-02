@@ -1,4 +1,4 @@
--- Landed thresholds: the one place to tune label checks and copy detection.
+-- Local Root thresholds: the one place to tune label checks and copy detection.
 --
 -- Edit a value here, then run this file again (Supabase SQL editor, or
 -- `npm run db:thresholds`). The server functions read these on every call.

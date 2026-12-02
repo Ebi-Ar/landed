@@ -1,6 +1,6 @@
 -- Price reports: anyone signed in can report a price they paid, sold at or saw
--- (on the Prices pages). Reports feed the nightly Landed Price Index next to
--- real sales on Landed. The Landed team can remove a bad report (Admin → Prices).
+-- (on the Prices pages). Reports feed the nightly Local Root Price Index next to
+-- real sales on Local Root. The Local Root team can remove a bad report (Admin → Prices).
 
 alter table public.price_points
   add column report_kind text check (report_kind in ('bought', 'sold', 'saw')),
@@ -65,7 +65,7 @@ begin
   return coalesce((
     select jsonb_agg(x order by x.recorded_at desc)
       from (select pp.id, pp.product_id, pp.price, pp.report_kind, pp.place, pp.recorded_at,
-                   coalesce(nullif(p.full_name, ''), 'Landed member') as reporter, p.is_sample, p.is_seller
+                   coalesce(nullif(p.full_name, ''), 'Local Root member') as reporter, p.is_sample, p.is_seller
               from public.price_points pp
               join public.profiles p on p.id = pp.reporter_id
              where pp.source = 'report'

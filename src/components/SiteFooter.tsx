@@ -16,7 +16,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   {
     title: 'Sell',
     links: [
-      ['Sell on Landed', '/sell/join'],
+      ['Sell on Local Root', '/sell/join'],
       ['How labels work', '/about#labels'],
       ['Seller sign in', '/signin?next=/sell'],
     ],
@@ -25,7 +25,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
     title: 'Company',
     links: [
       ['About', '/about'],
-      ['Try Landed', '/try'],
+      ['Try Local Root', '/try'],
       ['Contact', '/contact'],
     ],
   },

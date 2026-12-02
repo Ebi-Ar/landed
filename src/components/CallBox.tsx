@@ -6,7 +6,7 @@ export function CallBox({ phone, big }: { phone: string | null | undefined; big?
   if (!phone)
     return (
       <div className="callbox">
-        <span className="small">This seller doesn’t share a phone number. Order through Landed and they’ll confirm a pickup time with you.</span>
+        <span className="small">This seller doesn’t share a phone number. Order through Local Root and they’ll confirm a pickup time with you.</span>
       </div>
     )
   return (

@@ -14,7 +14,7 @@ const MarketBoard = lazy(() => import('@/components/MarketBoard'))
 type Filter = 'all' | FoodGroup
 const isFilter = (v: string | null): v is Filter => v === 'all' || FOOD_GROUPS.some(([g]) => g === v)
 
-/** Buyer view of the Landed Price Index. */
+/** Buyer view of the Local Root Price Index. */
 export default function Prices() {
   const { summary, isLoading, error } = usePriceIndex()
   const batches = useLiveBatches()
@@ -75,7 +75,7 @@ export default function Prices() {
       <div className="card">
         <h3>Where these prices come from</h3>
         <p className="small m-0">
-          Real sales on Landed plus price reports from local sellers and buyers. Each fair range is the middle 80% of prices from the last two weeks, worked out
+          Real sales on Local Root plus price reports from local sellers and buyers. Each fair range is the middle 80% of prices from the last two weeks, worked out
           every night. Listings inside the range get a “Fair price” badge. {FAIR_NOTE}
         </p>
         <ReportPrice className="btn alt sm:w-fit!" />

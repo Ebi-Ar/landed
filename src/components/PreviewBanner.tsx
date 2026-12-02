@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 const KEY = 'landed.preview-note'
 
 /**
- * Landed is live, but the sellers, listings and prices are examples until the
+ * Local Root is live, but the sellers, listings and prices are examples until the
  * first sellers sign up. One honest line at the top replaces per-page notes.
  * Closing it hides it for this visit only.
  */

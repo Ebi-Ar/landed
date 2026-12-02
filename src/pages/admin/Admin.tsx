@@ -343,7 +343,7 @@ function Messages() {
             <span className={m.handled_at ? 'badge soon' : 'badge tide'}>{TOPIC_TEXT[m.topic] ?? m.topic}</span>
           </div>
           <div className="small">
-            <a href={`mailto:${m.email}?subject=${encodeURIComponent('Re: your message to Landed')}`}>{m.email}</a> · {whenText(m.created_at)}
+            <a href={`mailto:${m.email}?subject=${encodeURIComponent('Re: your message to Local Root')}`}>{m.email}</a> · {whenText(m.created_at)}
           </div>
           <p className="m-0 text-[15px] whitespace-pre-wrap">{m.message}</p>
           {m.handled_at ? (

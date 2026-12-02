@@ -6,12 +6,12 @@ import { useTitle } from '@/lib/title'
 export default function Privacy() {
   useTitle('Privacy policy')
   return (
-    <ProsePage eyebrow="Legal" title="Privacy policy" intro={`Last updated ${SITE.legalUpdated}. This policy explains, in plain language, what Landed collects, why, and the choices you have.`}>
+    <ProsePage eyebrow="Legal" title="Privacy policy" intro={`Last updated ${SITE.legalUpdated}. This policy explains, in plain language, what Local Root collects, why, and the choices you have.`}>
       <h2>The short version</h2>
       <ul>
         <li>We collect only what we need to run orders, show sellers on the map and check labels.</li>
         <li>We don’t sell your data, show ads or use tracking cookies.</li>
-        <li>Buyers pay sellers at pickup. Landed never sees or stores card details.</li>
+        <li>Buyers pay sellers at pickup. Local Root never sees or stores card details.</li>
         <li>You can ask us to see, correct or delete your data at any time.</li>
       </ul>
 
@@ -21,7 +21,7 @@ export default function Privacy() {
       <h3>If you sell</h3>
       <p>
         Your business name and description, what you sell, your season plan, the markets you attend, your fishing licence, boat, aquaculture lease or farm
-        registration numbers, and your location on the map. Licence and registration numbers are visible only to you and the Landed team. If you choose a pickup
+        registration numbers, and your location on the map. Licence and registration numbers are visible only to you and the Local Root team. If you choose a pickup
         spot, your exact farm or wharf location is never shown publicly. Your phone number is shown to buyers only if you turn on “Show my phone number”.
       </p>
       <h3>Batches and photos</h3>
@@ -39,19 +39,19 @@ export default function Privacy() {
       </p>
       <h3>Visits to the site</h3>
       <p>
-        To know how many people use Landed, we count page views without cookies. For each view we record the page (without codes or ids), the site that sent
+        To know how many people use Local Root, we count page views without cookies. For each view we record the page (without codes or ids), the site that sent
         you there if any, whether you’re on a phone, whether you’re signed in, and a visitor code. The code is made from your network address and browser
         together with a random value that changes every day, so we can count each person once a day but can’t follow anyone from one day to the next. We
         never store your network address.
       </p>
       <h3>Price reports</h3>
       <p>
-        If you report a price, we store the food, the price, whether you bought, sold or saw it, the place if you add one, and your account, so the Landed team
+        If you report a price, we store the food, the price, whether you bought, sold or saw it, the place if you add one, and your account, so the Local Root team
         can remove bad reports. The Price Index shows only ranges, never who reported a price.
       </p>
       <h3>On your device</h3>
       <p>
-        Landed stores your sign-in session, the town you measure distances from, and a random device id used for label checks in your browser’s local storage.
+        Local Root stores your sign-in session, the town you measure distances from, and a random device id used for label checks in your browser’s local storage.
         If you choose “My location”, your phone’s location is used on your device to sort sellers by distance and is not sent to us.
       </p>
 
@@ -59,15 +59,15 @@ export default function Privacy() {
       <ul>
         <li>To run your account, show listings and handle orders between buyers and sellers.</li>
         <li>To verify sellers and check batches and labels, so buyers can trust what they see.</li>
-        <li>To work out the Landed Price Index from sales and price reports, shown only as ranges, never tied to a person.</li>
+        <li>To work out the Local Root Price Index from sales and price reports, shown only as ranges, never tied to a person.</li>
         <li>To send emails about your orders and your account, such as order updates, seller approvals and password resets.</li>
-        <li>To keep Landed secure, including limiting how often sign-ups, orders and label lookups can be made.</li>
-        <li>To count visits and sign-ups, only as totals, so we know whether Landed is useful.</li>
+        <li>To keep Local Root secure, including limiting how often sign-ups, orders and label lookups can be made.</li>
+        <li>To count visits and sign-ups, only as totals, so we know whether Local Root is useful.</li>
       </ul>
 
       <h2>Who we share it with</h2>
       <p>
-        We share information only as needed to run Landed: between the buyer and seller on an order, and with service providers that host and operate the
+        We share information only as needed to run Local Root: between the buyer and seller on an order, and with service providers that host and operate the
         service for us, under agreements that protect your data. These are Supabase (database, sign-in and photo storage), Vercel (website hosting), Resend (all
         emails), OpenFreeMap (map images) and Google Fonts (typefaces). Some of them store or process data outside Canada, including in the United States. We may
         also disclose information if the law requires it.
@@ -89,7 +89,7 @@ export default function Privacy() {
       </p>
 
       <h2>Children</h2>
-      <p>Landed is not meant for children under 16, and we don’t knowingly collect their information.</p>
+      <p>Local Root is not meant for children under 16, and we don’t knowingly collect their information.</p>
 
       <h2>Changes</h2>
       <p>If we change this policy, we’ll update the date at the top and, for important changes, tell you by email or in the app.</p>

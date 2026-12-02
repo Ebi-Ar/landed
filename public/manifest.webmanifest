@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Landed",
-  "short_name": "Landed",
+  "name": "Local Root",
+  "short_name": "Local Root",
   "description": "Local food from New Brunswick fishers and farmers. Find it on a map, order for pickup, and scan any label to see where it came from.",
   "lang": "en-CA",
   "start_url": "/start",

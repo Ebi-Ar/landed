@@ -30,7 +30,7 @@ export default function SignUp() {
       const { needsConfirm } = await signUp(email, password, name, phone, to)
       if (needsConfirm) setSent(true)
       else {
-        toast(role === 'sell' ? 'Account created. Now tell us about what you sell.' : 'Welcome to Landed')
+        toast(role === 'sell' ? 'Account created. Now tell us about what you sell.' : 'Welcome to Local Root')
         navigate(to, { replace: true })
       }
     } catch (e) {

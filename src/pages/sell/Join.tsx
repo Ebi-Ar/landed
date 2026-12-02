@@ -47,7 +47,7 @@ export default function Join() {
 
   const sea = kind !== 'farmer'
   const land = kind !== 'fisher'
-  // Only foods Landed can sell (mackerel and striped bass are left out while their fisheries are closed).
+  // Only foods Local Root can sell (mackerel and striped bass are left out while their fisheries are closed).
   const catalogue = useMemo(() => (products.data ?? []).filter((p) => p.sellable && (p.category === 'sea' ? sea : land)), [products.data, sea, land])
   // Foods whose season depends on the fishing area (lobster) ask for the area.
   const areaChoices = chosen
@@ -108,7 +108,7 @@ export default function Join() {
 
   return (
     <>
-      <PageTitle title="Sell on Landed" sub="Tell us who you are and what you sell. The Landed team checks your licence or farm registration, then you can list." />
+      <PageTitle title="Sell on Local Root" sub="Tell us who you are and what you sell. The Local Root team checks your licence or farm registration, then you can list." />
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -163,7 +163,7 @@ export default function Join() {
 
         <div className="card">
           <h2>Licences and registration</h2>
-          <p className="small m-0">Only you and the Landed team see these.</p>
+          <p className="small m-0">Only you and the Local Root team see these.</p>
           {sea && (
             <>
               <label className="field">
@@ -291,7 +291,7 @@ export default function Join() {
         <button className="btn" disabled={submit.isPending}>
           {submit.isPending ? 'Sending…' : 'Send for approval'}
         </button>
-        <p className="small m-0 text-center">We check your documents before your first batch goes live. Your licence and registration numbers are only seen by you and the Landed team.</p>
+        <p className="small m-0 text-center">We check your documents before your first batch goes live. Your licence and registration numbers are only seen by you and the Local Root team.</p>
       </form>
     </>
   )

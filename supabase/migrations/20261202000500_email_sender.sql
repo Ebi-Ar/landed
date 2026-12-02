@@ -1,4 +1,4 @@
--- One email sender for everything Landed sends: password resets and other
+-- One email sender for everything Local Root sends: password resets and other
 -- account emails (through the Supabase "Send Email" auth hook), order updates
 -- for buyers and sellers, seller approvals, and notes to the team.
 --
@@ -19,9 +19,9 @@ begin
 end $$;
 
 insert into private.settings (key, value, note) values
-  ('site.url', '"https://landed-nb.vercel.app"', 'The public address of the site, used for links in emails.'),
+  ('site.url', '"https://localroot.ca"', 'The public address of the site, used for links in emails.'),
   ('auth.url', '"https://mugmkobeeaoiukomolxa.supabase.co"', 'The Supabase project address, used for sign-in links in account emails.')
-on conflict (key) do nothing;
+on conflict (key) do update set value = excluded.value, note = excluded.note;
 
 create table private.email_log (
   id bigint generated always as identity primary key,
@@ -54,7 +54,7 @@ end $$;
 
 create function private.site_url() returns text
 language sql stable security definer set search_path = '' as $$
-  select rtrim(coalesce((select s.value #>> '{}' from private.settings s where s.key = 'site.url'), 'https://landed-nb.vercel.app'), '/')
+  select rtrim(coalesce((select s.value #>> '{}' from private.settings s where s.key = 'site.url'), 'https://localroot.ca'), '/')
 $$;
 
 -- A plain, branded email: heading, short paragraphs, one button.
@@ -72,7 +72,7 @@ begin
   return '<!doctype html><html><body style="margin:0;padding:0;background:#f4f7f6">'
     || '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f7f6;padding:24px 12px"><tr><td align="center">'
     || '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #dbe4e5;border-radius:16px">'
-    || '<tr><td style="padding:22px 26px 0;font-family:Barlow,Helvetica,Arial,sans-serif;font-size:22px;font-weight:700;color:#2e7a55">Landed</td></tr>'
+    || '<tr><td style="padding:22px 26px 0;font-family:Barlow,Helvetica,Arial,sans-serif;font-size:22px;font-weight:700;color:#2e7a55">Local Root</td></tr>'
     || '<tr><td style="padding:14px 26px 8px;font-family:Barlow,Helvetica,Arial,sans-serif">'
     || '<h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;color:#0f2a33">' || private.html(p_heading) || '</h1>'
     || v_body
@@ -82,7 +82,7 @@ begin
        else '' end
     || '</td></tr>'
     || '<tr><td style="padding:12px 26px 22px;font-family:Barlow,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#546f78">'
-    || 'Landed · Local food from New Brunswick fishers and farmers. You get this email because of your account on Landed.'
+    || 'Local Root · Local food from New Brunswick fishers and farmers. You get this email because of your account on Local Root.'
     || '</td></tr></table></td></tr></table></body></html>';
 end $$;
 
@@ -119,11 +119,11 @@ begin
     insert into private.email_log (kind, recipient, subject, status, detail) values (p_kind, p_to, p_subject, 'not_sent', 'Email sender isn’t set up yet');
     return 'not_sent';
   end if;
-  v_from := coalesce((select s.value #>> '{}' from private.settings s where s.key = 'email.from'), 'Landed <onboarding@resend.dev>');
+  v_from := coalesce((select s.value #>> '{}' from private.settings s where s.key = 'email.from'), 'Local Root <onboarding@resend.dev>');
 
   v_text := p_heading || E'\n\n' || array_to_string(array_remove(p_lines, ''), E'\n\n')
          || case when p_url is not null then E'\n\n' || coalesce(p_button || ': ', '') || p_url else '' end
-         || E'\n\n--\nLanded · Local food from New Brunswick fishers and farmers';
+         || E'\n\n--\nLocal Root · Local food from New Brunswick fishers and farmers';
   select net.http_post(
     url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || v_key, 'Content-Type', 'application/json'),
@@ -198,7 +198,7 @@ begin
         when 'ordered' then 'You’ll get an email when they confirm it.'
         when 'confirmed' then 'We’ll email you again when it’s packed and ready.'
         when 'ready' then 'Show the order number when you pick it up, and pay the seller then.'
-        when 'picked_up' then 'Scan the Landed label any time to see where your food came from.'
+        when 'picked_up' then 'Scan the Local Root label any time to see where your food came from.'
         when 'declined' then 'Nothing was charged. Try another seller on the map.' end,
       v_what,
       v_pickup,
@@ -215,7 +215,7 @@ begin
   end if;
   return new;
 exception when others then
-  raise warning 'Landed order email not sent: %', sqlerrm;
+  raise warning 'Local Root order email not sent: %', sqlerrm;
   return new;
 end $$;
 
@@ -232,21 +232,21 @@ begin
   if tg_op = 'INSERT' then
     foreach t in array private.team_emails() loop
       perform private.send_email('team_application', t, 'New seller application: ' || new.display_name,
-        new.display_name || ' applied to sell on Landed',
+        new.display_name || ' applied to sell on Local Root',
         array[new.business_name || ' · ' || new.kind::text, 'Check their licence or registration, then approve them.'],
         'Review in Admin', private.site_url() || '/admin');
     end loop;
   elsif new.status = 'approved' and old.status is distinct from 'approved' then
     select u.email into v_to from auth.users u where u.id = new.profile_id;
-    perform private.send_email('seller_approved', v_to, 'You’re approved to sell on Landed',
-      'Welcome to Landed, ' || split_part(new.display_name, ' ', 1),
-      array['The Landed team checked your details. You now have a verified badge, and buyers can find you on the map.',
+    perform private.send_email('seller_approved', v_to, 'You’re approved to sell on Local Root',
+      'Welcome to Local Root, ' || split_part(new.display_name, ' ', 1),
+      array['The Local Root team checked your details. You now have a verified badge, and buyers can find you on the map.',
             'Next: ask for your first roll of labels on your dashboard. When it arrives, scan a label to list your first batch.'],
       'Open your dashboard', private.site_url() || '/sell');
   end if;
   return new;
 exception when others then
-  raise warning 'Landed seller email not sent: %', sqlerrm;
+  raise warning 'Local Root seller email not sent: %', sqlerrm;
   return new;
 end $$;
 
@@ -262,14 +262,14 @@ declare
   t text;
 begin
   foreach t in array private.team_emails() loop
-    perform private.send_email('team_message', t, 'New message on Landed from ' || new.name,
+    perform private.send_email('team_message', t, 'New message on Local Root from ' || new.name,
       new.name || ' sent a message (' || new.topic || ')',
       array[left(new.message, 1500), 'Reply to: ' || new.email],
       'Open messages', private.site_url() || '/admin');
   end loop;
   return new;
 exception when others then
-  raise warning 'Landed contact email not sent: %', sqlerrm;
+  raise warning 'Local Root contact email not sent: %', sqlerrm;
   return new;
 end $$;
 
@@ -293,9 +293,9 @@ declare
   v_code text;
 begin
   if private.email_key() is null and coalesce(v_email, '') not ilike '%@example.com' then
-    perform private.send_email(v_type, v_email, 'Landed account email', 'Not sent', '{}');
+    perform private.send_email(v_type, v_email, 'Local Root account email', 'Not sent', '{}');
     return jsonb_build_object('error', jsonb_build_object('http_code', 503,
-      'message', 'Landed can’t send email yet. Use the contact form and we’ll help you get into your account.'));
+      'message', 'Local Root can’t send email yet. Use the contact form and we’ll help you get into your account.'));
   end if;
 
   v_link := v_auth || '/auth/v1/verify?token=' || (event -> 'email_data' ->> 'token_hash')
@@ -303,30 +303,30 @@ begin
   v_code := event -> 'email_data' ->> 'token';
 
   if v_type = 'recovery' then
-    v_status := private.send_email(v_type, v_email, 'Reset your Landed password', 'Reset your password',
-      array['Someone asked to reset the password for this Landed account. If it was you, use the button below within an hour.',
+    v_status := private.send_email(v_type, v_email, 'Reset your Local Root password', 'Reset your password',
+      array['Someone asked to reset the password for this Local Root account. If it was you, use the button below within an hour.',
             'If it wasn’t you, ignore this email. Your password stays the same.'],
       'Choose a new password', v_link);
   elsif v_type in ('signup', 'invite') then
-    v_status := private.send_email(v_type, v_email, 'Confirm your email for Landed', 'Confirm your email',
-      array['Welcome to Landed. Confirm this is your email address to finish setting up your account.'],
+    v_status := private.send_email(v_type, v_email, 'Confirm your email for Local Root', 'Confirm your email',
+      array['Welcome to Local Root. Confirm this is your email address to finish setting up your account.'],
       'Confirm my email', v_link);
   elsif v_type = 'magiclink' then
-    v_status := private.send_email(v_type, v_email, 'Your Landed sign-in link', 'Sign in to Landed',
+    v_status := private.send_email(v_type, v_email, 'Your Local Root sign-in link', 'Sign in to Local Root',
       array['Use the button below to sign in. The link works once, for one hour.'], 'Sign in', v_link);
   elsif v_type = 'email_change' then
     -- Supabase's naming is reversed here: token_hash_new goes with the current
     -- address, token_hash with the new one.
     if coalesce(event -> 'email_data' ->> 'token_hash_new', '') <> '' then
-      v_status := private.send_email(v_type, v_email, 'Confirm your new email for Landed', 'Confirm the change of email',
+      v_status := private.send_email(v_type, v_email, 'Confirm your new email for Local Root', 'Confirm the change of email',
         array['Someone asked to change this account’s email to ' || coalesce(v_new, 'a new address') || '. Confirm it if it was you.'],
         'Confirm the change', v_auth || '/auth/v1/verify?token=' || (event -> 'email_data' ->> 'token_hash_new')
           || '&type=email_change&redirect_to=' || replace(v_redirect, '&', '%26'));
     end if;
-    v_status := private.send_email(v_type, coalesce(nullif(v_new, ''), v_email), 'Confirm your new email for Landed', 'Confirm your new email',
-      array['Confirm this address to use it for your Landed account.'], 'Confirm my new email', v_link);
+    v_status := private.send_email(v_type, coalesce(nullif(v_new, ''), v_email), 'Confirm your new email for Local Root', 'Confirm your new email',
+      array['Confirm this address to use it for your Local Root account.'], 'Confirm my new email', v_link);
   else
-    v_status := private.send_email(v_type, v_email, 'Your Landed code', 'Your Landed code',
+    v_status := private.send_email(v_type, v_email, 'Your Local Root code', 'Your Local Root code',
       array['Your code is ' || coalesce(v_code, '') || '. It works for one hour.'], null, null);
   end if;
 
@@ -390,16 +390,16 @@ begin
     end if;
     execute 'select id from vault.secrets where name = $1 limit 1' into v_id using 'resend_api_key';
     if v_id is null then
-      execute 'select vault.create_secret($1, $2, $3)' using v_key, 'resend_api_key', 'Resend API key for Landed emails';
+      execute 'select vault.create_secret($1, $2, $3)' using v_key, 'resend_api_key', 'Resend API key for Local Root emails';
     else
       execute 'select vault.update_secret($1, $2)' using v_id, v_key;
     end if;
   end if;
   if v_from is not null then
     if v_from !~ '^([^<>@]+<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>|[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)$' then
-      raise exception 'Write the sender like this: Landed <hello@your-domain.ca>' using errcode = 'P0001';
+      raise exception 'Write the sender like this: Local Root <hello@localroot.ca>' using errcode = 'P0001';
     end if;
-    insert into private.settings (key, value, note) values ('email.from', to_jsonb(v_from), 'Sender for every Landed email, on a domain verified in Resend.')
+    insert into private.settings (key, value, note) values ('email.from', to_jsonb(v_from), 'Sender for every Local Root email, on a domain verified in Resend.')
     on conflict (key) do update set value = excluded.value;
   end if;
   perform private.log_admin('email_sender_set', null, jsonb_build_object('key_changed', v_key is not null, 'from', v_from));
@@ -413,9 +413,9 @@ declare
 begin
   perform private.require_admin();
   select u.email into v_to from auth.users u where u.id = auth.uid();
-  v_status := private.send_email('test', v_to, 'Landed test email', 'Email works',
+  v_status := private.send_email('test', v_to, 'Local Root test email', 'Email works',
     array['This is a test from Admin → Email. Order updates, seller approvals and password resets will come from this address.'],
-    'Open Landed', private.site_url());
+    'Open Local Root', private.site_url());
   return jsonb_build_object('status', v_status, 'to', v_to);
 end $$;
 

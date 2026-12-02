@@ -29,7 +29,7 @@ export default function PriceDetail() {
       <>
         <BackLink />
         <h1>{known.name}</h1>
-        <Alert tone="warn" title="Not sold on Landed">
+        <Alert tone="warn" title="Not sold on Local Root">
           {known.rules_note}{' '}
           {known.rules_source && (
             <a href={known.rules_source} target="_blank" rel="noreferrer">
@@ -81,7 +81,7 @@ export default function PriceDetail() {
       </div>
       <div className="card">
         <dl className="kv">
-          <dt>Sales on Landed this week</dt>
+          <dt>Sales on Local Root this week</dt>
           <dd>{s.sales}</dd>
           <dt>Price reports this week</dt>
           <dd>{s.reports}</dd>

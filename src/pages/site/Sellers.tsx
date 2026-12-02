@@ -6,20 +6,20 @@ import { useTitle } from '@/lib/title'
 
 const STEPS = [
   { Icon: ClipboardCheck, title: 'Apply', text: 'Tell us what you sell and add your fishing licence and boat, or your farm registration. It takes about five minutes.' },
-  { Icon: BadgeCheck, title: 'Get verified', text: 'The Landed team checks your documents once. You get a verified badge and your first roll of labels.' },
-  { Icon: Tag, title: 'List a batch', text: 'Scan a blank label, pick the product, enter the amount and price, take a photo. Landed checks it and puts you on the map.' },
+  { Icon: BadgeCheck, title: 'Get verified', text: 'The Local Root team checks your documents once. You get a verified badge and your first roll of labels.' },
+  { Icon: Tag, title: 'List a batch', text: 'Scan a blank label, pick the product, enter the amount and price, take a photo. Local Root checks it and puts you on the map.' },
   { Icon: ShoppingBag, title: 'Meet your buyers', text: 'Buyers order for pickup and pay you directly. You confirm, mark it ready, and hand it over.' },
 ]
 
 const FAQ: Array<[string, string]> = [
-  ['What does it cost?', 'Listing on Landed is free. You keep everything the buyer pays you.'],
+  ['What does it cost?', 'Listing on Local Root is free. You keep everything the buyer pays you.'],
   ['What can I sell?', 'Seafood and fish in season, vegetables, fruit, eggs, honey, maple and other foods that New Brunswick rules let you sell direct to the public. We match each listing to the season and to your licence or registration.'],
   ['Do I have to show my home address?', 'No. You can use a pickup spot instead, such as a wharf, a farm stand or a parking lot. Your exact location then stays private.'],
   ['Do I need a smartphone?', 'Yes, to scan labels and take batch photos. Everything else works on a laptop too.'],
 ]
 
 export default function Sellers() {
-  useTitle('Sell on Landed')
+  useTitle('Sell on Local Root')
   const { userId, isSeller } = useAuth()
   const apply = userId ? (isSeller ? '/sell' : '/sell/join') : '/signup?role=seller'
   const applyText = isSeller ? 'Open your dashboard' : 'Apply to sell'
@@ -31,7 +31,7 @@ export default function Sellers() {
           <span className="eyebrow">For fishers and farmers</span>
           <h1 className="max-w-[820px] text-[42px]! leading-[1.04]! lg:text-[60px]!">Sell your catch and harvest straight to the people who eat it</h1>
           <p className="m-0 max-w-[640px] text-[19px] leading-relaxed text-muted">
-            Landed gives you a spot on the map, a fair local price for everything you sell, and labels that prove your food is yours. Free to list.
+            Local Root gives you a spot on the map, a fair local price for everything you sell, and labels that prove your food is yours. Free to list.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link to={apply} className="btn px-7! sm:w-auto!">
@@ -63,7 +63,7 @@ export default function Sellers() {
       <section className="border-y border-line bg-surface">
         <div className="mx-auto grid max-w-[1200px] gap-5 px-4 py-16 md:grid-cols-3 lg:px-6 lg:py-20">
           {[
-            { Icon: ChartLine, title: 'Know the fair price', text: 'The Landed Price Index shows today’s local range for each product, from real sales and price reports, so you never undersell.' },
+            { Icon: ChartLine, title: 'Know the fair price', text: 'The Local Root Price Index shows today’s local range for each product, from real sales and price reports, so you never undersell.' },
             { Icon: Phone, title: 'Buyers come to you', text: 'Switch on “I’m here now” when you’re at the wharf or the stand. Nearby buyers see a filled pin and can call or order.' },
             { Icon: Tag, title: 'Labels that protect you', text: 'Copies and fakes get flagged the moment someone scans them, so nobody can pass off their food as yours.' },
           ].map(({ Icon, title, text }) => (

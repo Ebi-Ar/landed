@@ -101,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) {
           if (error.message === 'Invalid login credentials') throw new Error('That email and password don’t match.')
           if (/email not confirmed/i.test(error.message))
-            throw new Error('Confirm your email first: open the link Landed sent to your inbox (check spam too), then sign in again.')
+            throw new Error('Confirm your email first: open the link Local Root sent to your inbox (check spam too), then sign in again.')
           throw new Error(error.message)
         }
       },
@@ -116,13 +116,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         if (error) {
           if (/already registered|already been registered|already exists/i.test(error.message))
-            throw new Error('There’s already a Landed account with this email. Sign in instead, or reset your password.')
+            throw new Error('There’s already a Local Root account with this email. Sign in instead, or reset your password.')
           if (/password/i.test(error.message) && /(short|least|weak)/i.test(error.message)) throw new Error('Choose a longer password: at least 8 characters.')
           if (/rate limit|too many/i.test(error.message)) throw new Error('Too many sign-ups from this network just now. Wait a few minutes and try again.')
           throw error
         }
         // With confirmation off, Supabase returns a user with no identities when the email is taken.
-        if (data.user && !data.user.identities?.length) throw new Error('There’s already a Landed account with this email. Sign in instead, or reset your password.')
+        if (data.user && !data.user.identities?.length) throw new Error('There’s already a Local Root account with this email. Sign in instead, or reset your password.')
         return { needsConfirm: !data.session }
       },
       async requestPasswordReset(email) {

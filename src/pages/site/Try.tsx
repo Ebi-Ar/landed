@@ -11,9 +11,9 @@ import { useTitle } from '@/lib/title'
 const ICON = { buyer: ShoppingBag, marc: Anchor, lise: Sprout }
 const LABEL_ICON = { kelp: ShieldCheck, warn: AlertTriangle, bad: CircleX }
 
-/** One place to try Landed with the shared example accounts. */
+/** One place to try Local Root with the shared example accounts. */
 export default function Try() {
-  useTitle('Try Landed')
+  useTitle('Try Local Root')
   const { signIn } = useAuth()
   const navigate = useNavigate()
   const [busy, setBusy] = useState<string | null>(null)
@@ -36,8 +36,8 @@ export default function Try() {
     <PublicLayout>
       <div className="mx-auto flex max-w-[1080px] flex-col gap-10 px-4 pt-10 pb-16 lg:px-6 lg:pt-16">
         <header className="flex max-w-[680px] flex-col gap-3">
-          <span className="eyebrow">Try Landed</span>
-          <h1 className="text-[36px]! lg:text-[44px]!">See Landed from both sides</h1>
+          <span className="eyebrow">Try Local Root</span>
+          <h1 className="text-[36px]! lg:text-[44px]!">See Local Root from both sides</h1>
           <p className="m-0 text-[18px] text-muted">
             Sign in as one of our example people. Try two phones side by side: a buyer on one and Marc the fisher on the other, and watch an order go through.
           </p>

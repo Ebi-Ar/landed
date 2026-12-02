@@ -119,7 +119,7 @@ export function LabelPage({ code: raw }: { code: string }) {
           </li>
           <li>
             <div>
-              <b>Labelled and listed on Landed</b>
+              <b>Labelled and listed on Local Root</b>
               <span>
                 by {s.display_name} · {qtyText(b.qty_total, p.unit)} in this batch
                 {b.checks_passed ? ' · passed the automatic checks' : ''}
@@ -149,7 +149,7 @@ export function LabelPage({ code: raw }: { code: string }) {
           <dt>Seller</dt>
           <dd>{s.display_name}</dd>
           <dt>Seller check</dt>
-          <dd>{s.verified_note ?? 'Checked by Landed'}</dd>
+          <dd>{s.verified_note ?? 'Checked by Local Root'}</dd>
           <dt>Sold from</dt>
           <dd>
             {s.place_name}, {s.area_label.replace(/^Near /, 'near ')}
@@ -173,7 +173,7 @@ export function LabelPage({ code: raw }: { code: string }) {
           </a>
         </div>
       )}
-      <p className="sample">Traced by Landed · Preview: sellers and listings are examples for now</p>
+      <p className="sample">Traced by Local Root · Preview: sellers and listings are examples for now</p>
     </div>
   )
 }
@@ -185,7 +185,7 @@ function Problem({ data }: { data: LabelLookup }) {
       <div className="alert bad" role="alert">
         <CircleX />
         <div>
-          <b>This label was never issued by Landed.</b>
+          <b>This label was never issued by Local Root.</b>
           <br />
           The code <span className="mono">{code}</span> isn’t one of ours, so it may be fake. Ask the seller for proof of where the food came from.
         </div>
@@ -198,7 +198,7 @@ function Problem({ data }: { data: LabelLookup }) {
         <div>
           <b>This label hasn’t been set up.</b>
           <br />
-          <span className="mono">{code}</span> is a real Landed label, but no seller has linked it to any food yet. It may come from a lost or stolen roll. Don’t trust
+          <span className="mono">{code}</span> is a real Local Root label, but no seller has linked it to any food yet. It may come from a lost or stolen roll. Don’t trust
           it, and ask the seller for proof.
         </div>
       </div>
@@ -210,7 +210,7 @@ function Problem({ data }: { data: LabelLookup }) {
         <div>
           <b>This label was cancelled.</b>
           <br />
-          Landed cancelled <span className="mono">{code}</span> after a review. Ask the seller where this food came from.
+          Local Root cancelled <span className="mono">{code}</span> after a review. Ask the seller where this food came from.
         </div>
       </div>
     )

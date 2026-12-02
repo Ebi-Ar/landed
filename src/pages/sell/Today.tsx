@@ -132,7 +132,7 @@ export default function Today() {
         <div className="alert warn">
           <span className="font-bold">!</span>
           <div>
-            {held.length} batch{held.length > 1 ? 'es are' : ' is'} waiting for a review by the Landed team and not on the map yet.
+            {held.length} batch{held.length > 1 ? 'es are' : ' is'} waiting for a review by the Local Root team and not on the map yet.
           </div>
         </div>
       )}

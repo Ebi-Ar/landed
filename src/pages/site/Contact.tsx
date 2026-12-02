@@ -9,7 +9,7 @@ import { errorMessage, supabase } from '@/lib/supabase'
 import { useTitle } from '@/lib/title'
 
 const TOPICS = [
-  ['selling', 'Selling on Landed'],
+  ['selling', 'Selling on Local Root'],
   ['order', 'Help with an order or my account'],
   ['partnership', 'Partnerships and press'],
   ['privacy', 'Privacy request'],
@@ -19,7 +19,7 @@ type Topic = (typeof TOPICS)[number][0]
 const isTopic = (v: string | null): v is Topic => TOPICS.some(([k]) => k === v)
 
 const CARDS = [
-  { Icon: Store, title: 'Selling on Landed', text: 'Applying, labels, or adding a product to your listings.', topic: 'selling' },
+  { Icon: Store, title: 'Selling on Local Root', text: 'Applying, labels, or adding a product to your listings.', topic: 'selling' },
   { Icon: LifeBuoy, title: 'Help with an order', text: 'Something went wrong with a pickup or your account.', topic: 'order' },
   { Icon: Handshake, title: 'Partnerships and press', text: 'Restaurants, markets, organizations and media.', topic: 'partnership' },
 ] as const
@@ -47,7 +47,7 @@ export default function Contact() {
         <div className="flex flex-col gap-6">
           <header className="flex flex-col gap-3">
             <span className="eyebrow">Contact</span>
-            <h1 className="text-[36px]! lg:text-[44px]!">Talk to the Landed team</h1>
+            <h1 className="text-[36px]! lg:text-[44px]!">Talk to the Local Root team</h1>
             <p className="m-0 text-[18px] text-muted">We read every message and reply by email.</p>
           </header>
           <div className="flex flex-col gap-3">

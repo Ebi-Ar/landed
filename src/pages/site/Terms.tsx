@@ -6,23 +6,23 @@ import { useTitle } from '@/lib/title'
 export default function Terms() {
   useTitle('Terms of use')
   return (
-    <ProsePage eyebrow="Legal" title="Terms of use" intro={`Last updated ${SITE.legalUpdated}. By using Landed you agree to these terms. Please read them; they’re short.`}>
-      <h2>What Landed is</h2>
+    <ProsePage eyebrow="Legal" title="Terms of use" intro={`Last updated ${SITE.legalUpdated}. By using Local Root you agree to these terms. Please read them; they’re short.`}>
+      <h2>What Local Root is</h2>
       <p>
-        Landed is a marketplace that connects people who want to buy local food with the New Brunswick fishers and farmers who sell it. Landed is not the seller.
+        Local Root is a marketplace that connects people who want to buy local food with the New Brunswick fishers and farmers who sell it. Local Root is not the seller.
         Each sale is an agreement between the buyer and the seller, and buyers pay sellers directly at pickup.
       </p>
 
       <h2>Example data</h2>
       <p>
-        While we sign up our first sellers, the sellers, listings and prices shown on Landed are examples. Orders placed with example sellers are not fulfilled
+        While we sign up our first sellers, the sellers, listings and prices shown on Local Root are examples. Orders placed with example sellers are not fulfilled
         and no payment is taken. <Link to="/about#preview">Read more</Link>.
       </p>
 
       <h2>Your account</h2>
       <ul>
         <li>Give accurate information and keep your password to yourself. You’re responsible for what happens in your account.</li>
-        <li>You must be at least 16 to use Landed, and 18 to sell.</li>
+        <li>You must be at least 16 to use Local Root, and 18 to sell.</li>
         <li>We may suspend accounts that break these terms or put buyers, sellers or the label system at risk.</li>
       </ul>
 
@@ -42,31 +42,31 @@ export default function Terms() {
         <li>List only food you caught, grew or produced yourself, that is in season and legal to sell direct to the public.</li>
         <li>Describe each batch truthfully, including the product, amount, where and when it was caught or harvested, and the price.</li>
         <li>You are responsible for the safety and quality of your food and for honouring confirmed orders.</li>
-        <li>Use Landed labels only on the batch they were activated for. Labels are tied to your account and may not be given, sold or copied.</li>
+        <li>Use Local Root labels only on the batch they were activated for. Labels are tied to your account and may not be given, sold or copied.</li>
       </ul>
 
       <h2>Things you may not do</h2>
       <ul>
-        <li>Copy, forge or misuse Landed labels, or try to make food look more local or more recent than it is.</li>
+        <li>Copy, forge or misuse Local Root labels, or try to make food look more local or more recent than it is.</li>
         <li>Post false, misleading or unlawful listings, or sell food you aren’t allowed to sell.</li>
         <li>Harass other users, scrape the service, or try to get around security or rate limits.</li>
       </ul>
 
       <h2>Prices and the Price Index</h2>
       <p>
-        Sellers set their own prices. The Landed Price Index and “Fair price” badges are a guide worked out from recent sales and reports. They are not an offer,
+        Sellers set their own prices. The Local Root Price Index and “Fair price” badges are a guide worked out from recent sales and reports. They are not an offer,
         an appraisal or a guarantee.
       </p>
 
       <h2>Our responsibility</h2>
       <p>
-        We work hard to keep Landed accurate and available, but we provide it “as is”. To the extent the law allows, Landed is not responsible for the food sold
+        We work hard to keep Local Root accurate and available, but we provide it “as is”. To the extent the law allows, Local Root is not responsible for the food sold
         through it, for a seller’s or buyer’s conduct, or for indirect losses. Nothing in these terms limits rights you have under consumer protection law.
       </p>
 
       <h2>Changes and ending</h2>
       <p>
-        We may update these terms as Landed grows. We’ll change the date at the top and tell you about important changes. You can stop using Landed and ask us to
+        We may update these terms as Local Root grows. We’ll change the date at the top and tell you about important changes. You can stop using Local Root and ask us to
         delete your account at any time.
       </p>
 

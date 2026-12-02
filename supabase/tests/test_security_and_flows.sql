@@ -48,7 +48,7 @@ begin
   perform pg_temp.expect_error('select * from public.orders', '%permission denied%');
   perform pg_temp.expect_error('select * from public.seller_credentials', '%permission denied%');
   perform pg_temp.expect_error('select * from private.saved_pins', '%permission denied%');
-  perform pg_temp.expect_error($q$select public.lookup_label('LD-8F3K2Q')$q$, '%permission denied%');
+  perform pg_temp.expect_error($q$select public.lookup_label('LR-8F3K2Q')$q$, '%permission denied%');
   perform pg_temp.expect_error($q$select public.place_order('30000000-0000-4000-8000-000000000001', 1)$q$, '%permission denied%');
   perform public.join_pilot('someone@example.org', 'sensors');
 end $$;
@@ -77,11 +77,11 @@ begin
   perform pg_temp.expect_error($q$insert into public.labels (code, roll_id, seller_id) select 'LD-AAAAAA', roll_id, seller_id from public.labels limit 1$q$, '%permission denied%');
   perform pg_temp.expect_error($q$update public.batches set price = 1$q$, '%permission denied%');
   perform pg_temp.expect_error($q$update public.profiles set is_admin = true$q$, '%permission denied%');
-  perform pg_temp.expect_error($q$select public.reset_demo()$q$, '%Only the Landed team%');
+  perform pg_temp.expect_error($q$select public.reset_demo()$q$, '%Only the Local Root team%');
 end $$;
 do $$
 begin
-  assert (public.check_blank_label('LD-8F3K2Q') ->> 'error') = 'not_approved', 'a buyer cannot set up labels';
+  assert (public.check_blank_label('LR-8F3K2Q') ->> 'error') = 'not_approved', 'a buyer cannot set up labels';
 end $$;
 reset role;
 
@@ -105,8 +105,8 @@ begin
 
   assert public.check_blank_label(marc_blank) ->> 'ok' = 'true', 'own blank label is ok';
   assert public.check_blank_label(lise_blank) ->> 'error' = 'other_seller', 'someone else''s label';
-  assert public.check_blank_label('LD-8F3K2Q') ->> 'error' = 'in_use', 'used label';
-  assert public.check_blank_label('LD-QQ7Z2W') ->> 'error' = 'not_found', 'fake label';
+  assert public.check_blank_label('LR-8F3K2Q') ->> 'error' = 'in_use', 'used label';
+  assert public.check_blank_label('LR-QQ7Z2W') ->> 'error' = 'not_found', 'fake label';
 
   -- Photo taken in the app at the wharf, uploaded to his own folder.
   insert into storage.objects (bucket_id, name, owner) values ('batch-photos', '20000000-0000-4000-8000-000000000001/t1.jpg', auth.uid());
@@ -130,10 +130,10 @@ begin
   assert r ->> 'status' = 'held', 'failed checks -> held';
   assert (select status from public.labels where code = marc_blank) = 'blank', 'held batch does not activate its label';
 
-  -- Foods Landed can't sell are refused outright.
+  -- Foods Local Root can't sell are refused outright.
   select code into marc_blank from public.labels where status = 'blank' and batch_id is null order by code limit 1;
-  perform pg_temp.expect_error(format($q$select public.create_batch(%L, 'mackerel', 10, 3, 'pin', null, now(), null, null)$q$, marc_blank), '%can’t be sold on Landed%');
-  perform pg_temp.expect_error(format($q$select public.create_batch(%L, 'bass', 10, 3, 'pin', null, now(), null, null)$q$, marc_blank), '%can’t be sold on Landed%');
+  perform pg_temp.expect_error(format($q$select public.create_batch(%L, 'mackerel', 10, 3, 'pin', null, now(), null, null)$q$, marc_blank), '%can’t be sold on Local Root%');
+  perform pg_temp.expect_error(format($q$select public.create_batch(%L, 'bass', 10, 3, 'pin', null, now(), null, null)$q$, marc_blank), '%can’t be sold on Local Root%');
 
   -- In December, lobster from LFA 25 is out of season and waits for review.
   perform set_config('landed.today', '2026-12-15', false);
@@ -186,24 +186,24 @@ set role service_role;
 do $$
 declare r jsonb;
 begin
-  r := public.lookup_label('LD-0X4K8L', 'dev-a', 'Moncton', 'NB', 'CA', 46.09, -64.78, 'net-a');
+  r := public.lookup_label('LR-0X4K8L', 'dev-a', 'Moncton', 'NB', 'CA', 46.09, -64.78, 'net-a');
   assert r ->> 'status' = 'active';
   assert (r -> 'warnings' ->> 'copied')::boolean, 'copied sample shows the copy warning';
   assert r -> 'sold' ->> 'to' = 'Le Coquillage (restaurant), Moncton', 'sold-to shown';
   assert r -> 'warnings' -> 'far_cities' ? 'Halifax', 'far cities listed';
 
-  r := public.lookup_label('ld-8f3k2q', 'dev-a', 'Moncton', 'NB', 'CA', 46.09, -64.78, 'net-a');
+  r := public.lookup_label('lr-8f3k2q', 'dev-a', 'Moncton', 'NB', 'CA', 46.09, -64.78, 'net-a');
   assert r ->> 'status' = 'active' and not (r -> 'warnings' ->> 'copied')::boolean, 'real label, no warning';
   assert (r -> 'batch' ->> 'checks_passed')::boolean, 'passed the automatic checks';
   assert r -> 'seller' ->> 'phone' is null, 'Marc turned his phone off above';
 
-  r := public.lookup_label('LD-QQ7Z2W', 'dev-a', null, null, null, null, null, 'net-a');
+  r := public.lookup_label('LR-QQ7Z2W', 'dev-a', null, null, null, null, null, 'net-a');
   assert r ->> 'status' = 'not_found', 'fake label';
 
   r := public.lookup_label((select code from t_codes where name = 'lise5'), 'dev-a', null, null, null, null, null, 'net-a');
   assert r ->> 'status' = 'blank', 'blank label';
   assert exists (select 1 from public.flags where kind = 'blank_scanned'), 'blank scan flags the roll';
-  assert (select count(*) from public.scans where label_code = 'LD-QQ7Z2W') = 1, 'every view adds a scan';
+  assert (select count(*) from public.scans where label_code = 'LR-QQ7Z2W') = 1, 'every view adds a scan';
 end $$;
 reset role;
 
@@ -239,7 +239,7 @@ begin
     "markets":["moncton"],"show_phone":true,
     "pin":{"pin_type":"pickup","place_name":"Dieppe Market parking","area_label":"Dieppe","hours_text":"Sat 8-12","lat":46.097,"lng":-64.726}}'::jsonb);
   assert r ->> 'status' = 'pending';
-  assert public.check_blank_label('LD-8F3K2Q') ->> 'error' = 'not_approved', 'pending sellers cannot activate labels';
+  assert public.check_blank_label('LR-8F3K2Q') ->> 'error' = 'not_approved', 'pending sellers cannot activate labels';
   -- Try once as a fisher: mackerel is dropped, lobster keeps its fishing area.
   r := public.submit_seller_application('{
     "kind":"fisher","display_name":"Nora Gallant","business_name":"Gallant Gardens","story":"Market garden",
@@ -276,7 +276,7 @@ begin
   perform public.admin_set_seller_status(sid, 'approved');
   r := public.admin_issue_roll(sid, 20);
   assert (r ->> 'size')::int = 20, 'roll of 20 issued';
-  select count(*) into v from public.labels where seller_id = sid and status = 'blank' and code ~ '^LD-[ABCDEFGHJKMNPQRSTWXYZ2-9]{6}$';
+  select count(*) into v from public.labels where seller_id = sid and status = 'blank' and code ~ '^LR-[ABCDEFGHJKMNPQRSTWXYZ2-9]{6}$';
   assert v = 20, 'codes use the no-look-alike alphabet';
   perform public.admin_review_batch(id, true) from public.batches where status = 'held';
   assert not exists (select 1 from public.batches where status = 'held'), 'held batches approved';
@@ -325,7 +325,7 @@ begin
   assert exists (select 1 from public.orders where buyer_id = '10000000-0000-4000-8000-0000000000fe'), 'real order kept';
   assert exists (select 1 from public.price_points where order_id is not null and product_id = 'carrots'), 'real sale price kept';
   assert exists (select 1 from public.scans s join public.labels l on l.code = s.label_code where l.seller_id = sid), 'scan of a real label kept';
-  assert not exists (select 1 from public.scans where label_code = 'LD-QQ7Z2W'), 'demo scans of made-up codes cleared';
+  assert not exists (select 1 from public.scans where label_code = 'LR-QQ7Z2W'), 'demo scans of made-up codes cleared';
 end $$;
 reset role;
 -- The next real order still gets a fresh number after the reset.
@@ -352,7 +352,7 @@ select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- a buyer
 set role authenticated;
 do $$ begin
   assert not exists (select 1 from public.contact_messages), 'buyers cannot read contact messages';
-  perform pg_temp.expect_error('select public.admin_mark_contact_handled(1)', '%Landed team%');
+  perform pg_temp.expect_error('select public.admin_mark_contact_handled(1)', '%Local Root team%');
 end $$;
 reset role;
 select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
@@ -412,7 +412,7 @@ begin
   perform pg_temp.expect_error($q$select public.report_price('mackerel', 3, 'bought')$q$, '%Pick a food%');
   perform pg_temp.expect_error($q$select public.report_price('lobster', 8, 'guess')$q$, '%where the price is from%');
   perform pg_temp.expect_error($q$select public.report_price('lobster', 0, 'bought')$q$, '%price per lb%');
-  perform pg_temp.expect_error($q$select public.admin_price_reports()$q$, '%Landed team%');
+  perform pg_temp.expect_error($q$select public.admin_price_reports()$q$, '%Local Root team%');
   assert not exists (select 1 from public.price_points), 'buyers cannot read price points';
 end $$;
 reset role;
@@ -436,7 +436,7 @@ set role anon;
 do $$ begin
   perform set_config('request.headers', '{"user-agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Mobile","x-forwarded-for":"203.0.113.7, 10.0.0.1"}', false);
   perform public.track_view('/shop?view=map', 'https://www.facebook.com/groups/x', null);
-  perform public.track_view('/l/LD-8F3K2Q', null, null);
+  perform public.track_view('/l/LR-8F3K2Q', null, null);
   perform set_config('request.headers', '{"user-agent":"Mozilla/5.0 (Macintosh) Safari","x-forwarded-for":"198.51.100.2"}', false);
   perform public.track_view('/', null, 'apex');
   perform set_config('request.headers', '{"user-agent":"Googlebot/2.1","x-forwarded-for":"66.249.66.1"}', false);
@@ -489,8 +489,8 @@ end $$;
 select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- buyer
 set role authenticated;
 do $$ begin
-  perform pg_temp.expect_error('select public.admin_email_status()', '%Landed team%');
-  perform pg_temp.expect_error($q$select public.admin_set_email_sender('re_1234567890abc', null)$q$, '%Landed team%');
+  perform pg_temp.expect_error('select public.admin_email_status()', '%Local Root team%');
+  perform pg_temp.expect_error($q$select public.admin_set_email_sender('re_1234567890abc', null)$q$, '%Local Root team%');
   perform pg_temp.expect_error($q$select public.send_auth_email('{}')$q$, '%permission denied%');
 end $$;
 reset role;
@@ -503,11 +503,26 @@ begin
   assert not (r ->> 'key_set')::boolean and not (r ->> 'pg_net')::boolean, 'status shows the sender is off: ' || r::text;
   assert jsonb_array_length(r -> 'recent') >= 2, 'recent emails listed';
   perform pg_temp.expect_error($q$select public.admin_set_email_sender('sk_live_123', null)$q$, '%starts with re_%');
-  perform pg_temp.expect_error($q$select public.admin_set_email_sender(null, 'not an address')$q$, '%Landed <hello@%');
-  perform public.admin_set_email_sender(null, 'Landed <hello@landed.example>');
-  assert public.admin_email_status() ->> 'from' = 'Landed <hello@landed.example>', 'sender address saved';
+  perform pg_temp.expect_error($q$select public.admin_set_email_sender(null, 'not an address')$q$, '%Local Root <hello@%');
+  perform public.admin_set_email_sender(null, 'Local Root <hello@localroot.ca>');
+  assert public.admin_email_status() ->> 'from' = 'Local Root <hello@localroot.ca>', 'sender address saved';
   assert public.admin_send_test_email() ->> 'status' = 'not_sent', 'test email reports not sent';
 end $$;
 reset role;
+
+-- ================================================================ Local Root rename
+do $$
+declare r jsonb; v_roll uuid;
+begin
+  assert private.new_label_code() like 'LR-______', 'new codes start with LR-';
+  -- A label printed before the rename (LD-) still works.
+  select id into v_roll from public.label_rolls where seller_id = '20000000-0000-4000-8000-000000000002' limit 1;
+  insert into public.labels (code, roll_id, seller_id) values ('LD-ZZZZZZ', v_roll, '20000000-0000-4000-8000-000000000002');
+  assert private.normalize_code(' ld-zzzzzz ') = 'LD-ZZZZZZ', 'old codes normalize';
+  delete from public.labels where code = 'LD-ZZZZZZ';
+  perform pg_temp.expect_error($q$insert into public.labels (code, roll_id, seller_id) select 'XX-ZZZZZZ', roll_id, seller_id from public.labels limit 1$q$, '%labels_code_check%');
+  assert (select count(*) from public.labels where code like 'LR-%') > 100, 'example labels use LR-';
+  assert (select full_name from public.profiles where id = '10000000-0000-4000-8000-000000000004') = 'Local Root team', 'example admin renamed';
+end $$;
 
 select 'security and flow checks passed' as result;

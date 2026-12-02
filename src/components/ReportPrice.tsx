@@ -138,7 +138,7 @@ function ReportForm({ fixed, onDone }: { fixed?: string; onDone: () => void }) {
           <button className="btn" disabled={send.isPending || !slug}>
             {send.isPending ? 'Sending…' : 'Send report'}
           </button>
-          <p className="small m-0 text-center">Only the Landed team sees who sent a report. One report per food per day; a new one replaces it.</p>
+          <p className="small m-0 text-center">Only the Local Root team sees who sent a report. One report per food per day; a new one replaces it.</p>
         </form>
       )}
     </div>

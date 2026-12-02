@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Printer, RotateCcw } from 'lucide-react'
@@ -9,8 +9,11 @@ import { useToast } from '@/lib/toast'
 import { money, qtyText, shortDate, whenText } from '@/lib/format'
 import type { Batch, Credential, Flag, LabelRoll, Seller } from '@/lib/types'
 import { useTitle } from '@/lib/title'
+import { EmailSettings, PriceReports } from './AdminExtras'
 
-type Tab = 'sellers' | 'messages' | 'held' | 'flags' | 'rolls' | 'demo'
+const Traction = lazy(() => import('./Traction'))
+
+type Tab = 'traction' | 'sellers' | 'messages' | 'held' | 'flags' | 'rolls' | 'reports' | 'email' | 'demo'
 
 interface ContactMessage {
   id: number
@@ -48,28 +51,38 @@ async function rpc(name: string, args?: Record<string, unknown>) {
 
 export default function Admin() {
   useTitle('Admin')
-  const [tab, setTab] = useState<Tab>('sellers')
+  const [tab, setTab] = useState<Tab>('traction')
   return (
     <>
-      <PageTitle title="Admin" sub="Approve sellers, answer messages, issue label rolls, review held batches and copied labels. Every action is logged." />
+      <PageTitle title="Admin" sub="See traction, approve sellers, answer messages, issue label rolls, review held batches, copied labels and price reports. Every action is logged." />
       <Chips<Tab>
         label="Admin sections"
         value={tab}
         onChange={setTab}
         options={[
+          ['traction', 'Traction'],
           ['sellers', 'Sellers'],
           ['messages', 'Messages'],
           ['held', 'Held batches'],
           ['flags', 'Flags'],
           ['rolls', 'Label rolls'],
+          ['reports', 'Price reports'],
+          ['email', 'Email'],
           ['demo', 'Demo'],
         ]}
       />
+      {tab === 'traction' && (
+        <Suspense fallback={<Loading />}>
+          <Traction />
+        </Suspense>
+      )}
       {tab === 'sellers' && <Sellers />}
       {tab === 'messages' && <Messages />}
       {tab === 'held' && <Held />}
       {tab === 'flags' && <Flags />}
       {tab === 'rolls' && <Rolls />}
+      {tab === 'reports' && <PriceReports />}
+      {tab === 'email' && <EmailSettings />}
       {tab === 'demo' && <Demo />}
     </>
   )
@@ -98,7 +111,11 @@ function Sellers() {
       if (s.error) throw s.error
       if (c.error) throw c.error
       if (p.error) throw p.error
-      return { sellers: s.data as Seller[], creds: c.data as Credential[], products: p.data as Array<{ seller_id: string; product_id: string; approved: boolean }> }
+      return {
+        sellers: s.data as Seller[],
+        creds: c.data as Credential[],
+        products: p.data as Array<{ seller_id: string; product_id: string; approved: boolean; area: string | null }>,
+      }
     },
   })
   const act = useAdminAction([['admin'], ['directory']])
@@ -135,7 +152,7 @@ function Sellers() {
                 </div>
               ))}
               <dt>Products</dt>
-              <dd>{prods.map((p) => cat.productBySlug[p.product_id]?.short_name ?? p.product_id).join(', ') || '–'}</dd>
+              <dd>{prods.map((p) => (cat.productBySlug[p.product_id]?.short_name ?? p.product_id) + (p.area ? ` (${p.area})` : '')).join(', ') || '–'}</dd>
             </dl>
             {s.roll_requested_at && <span className="badge fresh">Roll requested {shortDate(s.roll_requested_at)}</span>}
             <div className="flex flex-wrap items-center gap-2">

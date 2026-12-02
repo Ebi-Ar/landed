@@ -37,6 +37,18 @@ export default function Privacy() {
         rounded distance from where the food was sold, and a scrambled (hashed) id for the device. We use this to spot copied labels. We never store your IP
         address, your exact location or who you are.
       </p>
+      <h3>Visits to the site</h3>
+      <p>
+        To know how many people use Landed, we count page views without cookies. For each view we record the page (without codes or ids), the site that sent
+        you there if any, whether you’re on a phone, whether you’re signed in, and a visitor code. The code is made from your network address and browser
+        together with a random value that changes every day, so we can count each person once a day but can’t follow anyone from one day to the next. We
+        never store your network address.
+      </p>
+      <h3>Price reports</h3>
+      <p>
+        If you report a price, we store the food, the price, whether you bought, sold or saw it, the place if you add one, and your account, so the Landed team
+        can remove bad reports. The Price Index shows only ranges, never who reported a price.
+      </p>
       <h3>On your device</h3>
       <p>
         Landed stores your sign-in session, the town you measure distances from, and a random device id used for label checks in your browser’s local storage.
@@ -48,14 +60,15 @@ export default function Privacy() {
         <li>To run your account, show listings and handle orders between buyers and sellers.</li>
         <li>To verify sellers and check batches and labels, so buyers can trust what they see.</li>
         <li>To work out the Landed Price Index from sales and price reports, shown only as ranges, never tied to a person.</li>
-        <li>To send emails about your orders and your account.</li>
+        <li>To send emails about your orders and your account, such as order updates, seller approvals and password resets.</li>
         <li>To keep Landed secure, including limiting how often sign-ups, orders and label lookups can be made.</li>
+        <li>To count visits and sign-ups, only as totals, so we know whether Landed is useful.</li>
       </ul>
 
       <h2>Who we share it with</h2>
       <p>
         We share information only as needed to run Landed: between the buyer and seller on an order, and with service providers that host and operate the
-        service for us, under agreements that protect your data. These are Supabase (database, sign-in and photo storage), Vercel (website hosting), Resend (order
+        service for us, under agreements that protect your data. These are Supabase (database, sign-in and photo storage), Vercel (website hosting), Resend (all
         emails), OpenFreeMap (map images) and Google Fonts (typefaces). Some of them store or process data outside Canada, including in the United States. We may
         also disclose information if the law requires it.
       </p>

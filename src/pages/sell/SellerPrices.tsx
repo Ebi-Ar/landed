@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { PriceIndexList, Ticker } from '@/components/PriceIndexList'
+import { ReportPrice } from '@/components/ReportPrice'
 import { Chips, ErrorNote, Loading, PageTitle } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { usePriceIndex, useSellerProducts } from '@/lib/queries'
@@ -51,6 +52,8 @@ export default function SellerPrices() {
           Each range is the middle 80% of real sales on Landed plus price reports from local buyers and sellers over the last 14 days (30 days when there are fewer
           than 6), worked out every night. Products with only a few points are marked “Limited data”. {FAIR_NOTE}
         </p>
+        <p className="small m-0">Sold somewhere else, like a market or to a restaurant? Report the price so the range stays true.</p>
+        <ReportPrice className="btn alt sm:w-fit!" />
       </div>
     </>
   )

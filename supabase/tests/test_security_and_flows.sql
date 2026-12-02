@@ -37,7 +37,7 @@ do $$
 declare v int;
 begin
   select count(*) into v from public.seller_directory;           assert v = 6, 'anon sees 6 approved sellers, got ' || v;
-  select count(*) into v from public.batches where status = 'live'; assert v = 11, 'anon sees 11 live batches, got ' || v;
+  select count(*) into v from public.batches where status = 'live'; assert v = 10, 'anon sees 10 live batches on September 1, got ' || v;
   select count(*) into v from public.price_index_daily;          assert v > 250, 'anon reads the price index';
   select count(*) into v from public.markets;                    assert v = 2;
   -- Denise has "Show my phone number" off.
@@ -95,8 +95,8 @@ declare
 begin
   select count(*) into v from public.orders;                 assert v = 4, 'Marc sees his 4 orders (incl. the new one), sees ' || v;
   select count(*) into v from public.orders where id = 1044; assert v = 0, 'Marc cannot see Lise''s order';
-  select count(*) into v from public.seller_credentials;     assert v = 2, 'Marc sees only his own credentials';
-  select count(*) into v from public.labels;                 assert v = 54, 'Marc sees his 54 labels, got ' || v;
+  select count(*) into v from public.seller_credentials;     assert v = 3, 'Marc sees only his own credentials';
+  select count(*) into v from public.labels;                 assert v = 53, 'Marc sees his 53 labels, got ' || v;
   select count(*) into v from public.labels where status = 'blank'; assert v = 50, 'Marc has 50 blank labels';
 
   select code into marc_blank from public.labels where status = 'blank' order by code limit 1;
@@ -130,6 +130,20 @@ begin
   assert r ->> 'status' = 'held', 'failed checks -> held';
   assert (select status from public.labels where code = marc_blank) = 'blank', 'held batch does not activate its label';
 
+  -- Foods Landed can't sell are refused outright.
+  select code into marc_blank from public.labels where status = 'blank' and batch_id is null order by code limit 1;
+  perform pg_temp.expect_error(format($q$select public.create_batch(%L, 'mackerel', 10, 3, 'pin', null, now(), null, null)$q$, marc_blank), '%can’t be sold on Landed%');
+  perform pg_temp.expect_error(format($q$select public.create_batch(%L, 'bass', 10, 3, 'pin', null, now(), null, null)$q$, marc_blank), '%can’t be sold on Landed%');
+
+  -- In December, lobster from LFA 25 is out of season and waits for review.
+  perform set_config('landed.today', '2026-12-15', false);
+  r := public.create_batch(marc_blank, 'lobster', 50, 8.50, 'pin', '20000000-0000-4000-8000-000000000001/t1.jpg',
+                           now() - interval '2 minutes', 46.2420, -64.5230);
+  perform set_config('landed.today', '2026-09-01', false);
+  assert r ->> 'status' = 'held', 'out-of-season lobster is held: ' || r::text;
+  assert (select e ->> 'detail' from jsonb_array_elements(r -> 'checks') e where e ->> 'key' = 'season') like '%LFA 25%opens August 10%',
+    'season check names the area and the opening: ' || r::text;
+
   -- Orders: confirm reduces qty_left, ready, picked up records a sale price.
   o := public.set_order_status(1050, 'confirmed');
   assert (select qty_left from public.batches where id = '30000000-0000-4000-8000-000000000001') = 115, 'qty_left 120 - 5';
@@ -161,7 +175,7 @@ do $$
 declare v int;
 begin
   select count(*) into v from public.batches where status = 'held'; assert v = 0, 'held batches are not public';
-  select count(*) into v from public.batches where status = 'live'; assert v = 12, 'new live batch is public, got ' || v;
+  select count(*) into v from public.batches where status = 'live'; assert v = 11, 'new live batch is public, got ' || v;
   assert (select available_now from public.seller_directory where display_name = 'Marc Leblanc') = false, 'pin outlined for everyone';
   assert (select phone from public.seller_directory where display_name = 'Marc Leblanc') is null, 'phone hidden when switched off';
 end $$;
@@ -193,6 +207,23 @@ begin
 end $$;
 reset role;
 
+-- ================================================================ seasons
+do $$ begin
+  assert private.in_season('lobster', 'LFA 25', '2026-08-10') and private.in_season('lobster', 'LFA 25', '2026-10-12'), 'LFA 25 open Aug 10 to Oct 12';
+  assert not private.in_season('lobster', 'LFA 25', '2026-10-13') and not private.in_season('lobster', 'LFA 25', '2027-01-22'), 'LFA 25 closed in winter';
+  assert private.in_season('lobster', 'LFA 36', '2026-12-31') and private.in_season('lobster', 'LFA 36', '2027-01-14'), 'a window that wraps past New Year';
+  assert not private.in_season('lobster', 'LFA 36', '2027-02-01') and private.in_season('lobster', 'LFA 36', '2027-04-15'), 'LFA 36 closed in February, open in spring';
+  assert not private.in_season('lobster', null, '2026-09-01'), 'lobster needs a fishing area';
+  assert private.in_season('smelt', null, '2027-01-22') and not private.in_season('smelt', null, '2027-03-20'), 'smelt to mid-March';
+  assert not private.in_season('herring', null, '2026-05-15') and private.in_season('herring', null, '2026-09-15'), 'fall herring only';
+  assert private.sample_marc_catch('2027-01-22') = 'smelt', 'Marc lands smelt on pitch day';
+  assert private.sample_marc_catch('2026-05-20') = 'snowcrab' and private.sample_marc_catch('2026-09-01') = 'lobster', 'Marc follows the seasons';
+  assert (select not sellable from public.products where slug = 'mackerel') and (select not sellable from public.products where slug = 'bass'), 'mackerel and bass not sellable';
+  assert not exists (select 1 from public.batches b join public.products p on p.slug = b.product_id where not p.sellable), 'no example listings of unsellable foods';
+  assert not exists (select 1 from public.seller_products sp join public.products p on p.slug = sp.product_id join public.sellers s on s.id = sp.seller_id
+                     where s.is_sample and not p.sellable), 'no example seller approved for an unsellable food';
+end $$;
+
 -- ================================================================ new seller onboarding + admin
 insert into auth.users (id, email, raw_user_meta_data) values ('10000000-0000-4000-8000-0000000000ff', 'new@example.org', '{"full_name":"Nora Gallant","phone":"(506) 555-0199"}');
 select pg_temp.login('10000000-0000-4000-8000-0000000000ff');
@@ -209,6 +240,21 @@ begin
     "pin":{"pin_type":"pickup","place_name":"Dieppe Market parking","area_label":"Dieppe","hours_text":"Sat 8-12","lat":46.097,"lng":-64.726}}'::jsonb);
   assert r ->> 'status' = 'pending';
   assert public.check_blank_label('LD-8F3K2Q') ->> 'error' = 'not_approved', 'pending sellers cannot activate labels';
+  -- Try once as a fisher: mackerel is dropped, lobster keeps its fishing area.
+  r := public.submit_seller_application('{
+    "kind":"fisher","display_name":"Nora Gallant","business_name":"Gallant Gardens","story":"Market garden",
+    "credentials":[{"type":"fishing_licence","number":"L-1"}],"products":["lobster","mackerel"],"areas":{"lobster":"LFA 35"},
+    "markets":[],"show_phone":true,
+    "pin":{"pin_type":"pickup","place_name":"Dieppe Market parking","area_label":"Dieppe","hours_text":"Sat 8-12","lat":46.097,"lng":-64.726}}'::jsonb);
+  assert (select area from public.seller_products where product_id = 'lobster' and seller_id = (r ->> 'seller_id')::uuid) = 'LFA 35', 'lobster area stored';
+  assert not exists (select 1 from public.seller_products where product_id = 'mackerel' and seller_id = (r ->> 'seller_id')::uuid), 'unsellable food dropped';
+  -- Back to the farm application the rest of the test uses.
+  r := public.submit_seller_application('{
+    "kind":"farmer","display_name":"Nora Gallant","business_name":"Gallant Gardens","story":"Market garden",
+    "credentials":[{"type":"farm_registration","number":"F-1"}],"products":["carrots","squash"],
+    "season_plan":[{"product":"carrots","size_text":"half an acre","expected_qty":80}],
+    "markets":["moncton"],"show_phone":true,
+    "pin":{"pin_type":"pickup","place_name":"Dieppe Market parking","area_label":"Dieppe","hours_text":"Sat 8-12","lat":46.097,"lng":-64.726}}'::jsonb);
 end $$;
 reset role;
 select pg_temp.login(null);
@@ -232,10 +278,10 @@ begin
   assert (r ->> 'size')::int = 20, 'roll of 20 issued';
   select count(*) into v from public.labels where seller_id = sid and status = 'blank' and code ~ '^LD-[ABCDEFGHJKMNPQRSTWXYZ2-9]{6}$';
   assert v = 20, 'codes use the no-look-alike alphabet';
-  perform public.admin_review_batch((select id from public.batches where status = 'held' limit 1), true);
-  assert not exists (select 1 from public.batches where status = 'held'), 'held batch approved';
-  select count(*) into v from public.products;
-  assert public.admin_run_price_index() = v, 'index rebuilt for every product';
+  perform public.admin_review_batch(id, true) from public.batches where status = 'held';
+  assert not exists (select 1 from public.batches where status = 'held'), 'held batches approved';
+  select count(distinct product_id) into v from public.price_points;
+  assert public.admin_run_price_index() = v, 'index rebuilt for every product with prices';
 end $$;
 reset role;
 select pg_temp.login(null);
@@ -270,7 +316,7 @@ do $$
 declare v int; sid uuid := (select id from public.sellers where display_name = 'Nora Gallant');
 begin
   select count(*) into v from public.orders where seller_id in (select id from public.sellers where is_sample);  assert v = 4, 'seed orders restored, got ' || v;
-  select count(*) into v from public.batches where status = 'live' and is_sample; assert v = 11, 'seed batches restored';
+  select count(*) into v from public.batches where status = 'live' and is_sample; assert v = 10, 'seed batches restored';
   assert (select available_now from public.seller_locations l join public.sellers s on s.id = l.seller_id where s.display_name = 'Marc Leblanc'), 'Marc available again';
   assert (select count(*) from public.labels where seller_id = (select id from public.sellers where display_name = 'Marc Leblanc') and status = 'blank') = 50, 'demo roll back to 50';
   assert exists (select 1 from public.sellers where display_name = 'Nora Gallant'), 'real sign-ups keep their seller account';
@@ -345,5 +391,123 @@ begin
   assert exists (select 1 from private.admin_log where action = 'reset_demo' and admin_id is null and details @> '{"automatic": true}'),
     'automatic reset is logged';
 end $$;
+
+-- ================================================================ price reports
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  perform pg_temp.expect_error($q$select public.report_price('lobster', 8.5, 'bought')$q$, '%permission denied%');
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- buyer
+set role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.report_price('lobster', 8.50, 'bought', 'Shediac wharf');
+  assert not (r ->> 'replaced')::boolean, 'first report today';
+  r := public.report_price('lobster', 8.25, 'saw', 'Sobeys Dieppe');
+  assert (r ->> 'replaced')::boolean, 'a second report the same day replaces the first';
+  perform pg_temp.expect_error($q$select public.report_price('lobster', 95, 'bought')$q$, '%far from today’s range%');
+  perform pg_temp.expect_error($q$select public.report_price('mackerel', 3, 'bought')$q$, '%Pick a food%');
+  perform pg_temp.expect_error($q$select public.report_price('lobster', 8, 'guess')$q$, '%where the price is from%');
+  perform pg_temp.expect_error($q$select public.report_price('lobster', 0, 'bought')$q$, '%price per lb%');
+  perform pg_temp.expect_error($q$select public.admin_price_reports()$q$, '%Landed team%');
+  assert not exists (select 1 from public.price_points), 'buyers cannot read price points';
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+do $$
+declare r jsonb; v_id bigint;
+begin
+  r := public.admin_price_reports(10);
+  assert jsonb_array_length(r) = 1, 'one report from the buyer: ' || r::text;
+  assert r -> 0 ->> 'place' = 'Sobeys Dieppe' and (r -> 0 ->> 'price')::numeric = 8.25 and r -> 0 ->> 'report_kind' = 'saw', 'latest report kept';
+  v_id := (r -> 0 ->> 'id')::bigint;
+  perform public.admin_remove_price_report(v_id);
+  assert jsonb_array_length(public.admin_price_reports(10)) = 0, 'report removed';
+end $$;
+reset role;
+
+-- ================================================================ visitor counts
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  perform set_config('request.headers', '{"user-agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Mobile","x-forwarded-for":"203.0.113.7, 10.0.0.1"}', false);
+  perform public.track_view('/shop?view=map', 'https://www.facebook.com/groups/x', null);
+  perform public.track_view('/l/LD-8F3K2Q', null, null);
+  perform set_config('request.headers', '{"user-agent":"Mozilla/5.0 (Macintosh) Safari","x-forwarded-for":"198.51.100.2"}', false);
+  perform public.track_view('/', null, 'apex');
+  perform set_config('request.headers', '{"user-agent":"Googlebot/2.1","x-forwarded-for":"66.249.66.1"}', false);
+  perform public.track_view('/', null, null);
+  perform pg_temp.expect_error('select * from private.page_views', '%permission denied%');
+  perform pg_temp.expect_error('select public.admin_traction(30)', '%permission denied%');
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin: own visits don't count
+set role authenticated;
+do $$
+declare t jsonb;
+begin
+  perform public.track_view('/admin', null, null);
+  t := public.admin_traction(30);
+  assert (t -> 'visitors' ->> 'today')::int = 2, 'two people today (bot and admin left out): ' || (t -> 'visitors')::text;
+  assert (t -> 'visitors' ->> 'views_period')::int = 3, 'three page views';
+  assert (t -> 'visitors' ->> 'mobile_share')::int = 50, 'half on phones';
+  assert t -> 'sources' @> '[{"name": "facebook.com"}]' and t -> 'sources' @> '[{"name": "apex"}]', 'sources: ' || (t -> 'sources')::text;
+  assert t -> 'pages' @> '[{"path": "/l/:code"}]' and t -> 'pages' @> '[{"path": "/shop"}]', 'paths without codes or queries: ' || (t -> 'pages')::text;
+  assert (t -> 'people' ->> 'accounts')::int = 2, 'two real accounts (Nora and Rita): ' || (t -> 'people')::text;
+  assert (t -> 'people' ->> 'sellers')::int = 1 and (t -> 'people' ->> 'buyers')::int = 1, 'one seller, one buyer';
+  assert (t -> 'activity' ->> 'label_scans')::int = 1, 'one scan of a real label';
+  assert jsonb_array_length(t -> 'daily') = 30, 'thirty days';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from private.page_views where path = '/admin'), 'admin visit not stored';
+  assert not exists (select 1 from private.page_views where visitor like '%203.0.113%'), 'no address stored';
+end $$;
+
+-- ================================================================ email (no sender set up here)
+select pg_temp.login(null);
+do $$
+declare r jsonb;
+begin
+  -- No pg_net and no key locally: nothing goes out, and that is logged.
+  assert private.send_email('test', 'someone@example.org', 'Hi', 'Hi', array['x']) = 'not_sent', 'not sent without a sender';
+  assert exists (select 1 from private.email_log where recipient = 'someone@example.org' and status = 'not_sent'), 'logged';
+  assert private.send_email('order_new', 'marc@example.com', 'Hi', 'Hi', array['x']) = 'not_sent', 'example accounts never get email';
+  assert not exists (select 1 from private.email_log where recipient = 'marc@example.com'), 'example order emails are not logged';
+  -- The auth hook: example accounts succeed quietly; real people get a clear message until the sender is on.
+  r := public.send_auth_email('{"user":{"email":"buyer@example.com"},"email_data":{"email_action_type":"recovery","token_hash":"abc","redirect_to":"https://landed-nb.vercel.app/reset-password"}}');
+  assert r = '{}'::jsonb, 'hook ok for an example account: ' || r::text;
+  assert exists (select 1 from private.email_log where recipient = 'buyer@example.com' and kind = 'recovery'), 'hook call logged';
+  r := public.send_auth_email('{"user":{"email":"rita@example.org"},"email_data":{"email_action_type":"recovery","token_hash":"abc"}}');
+  assert r -> 'error' ->> 'message' like '%can’t send email yet%', 'clear message without a sender: ' || r::text;
+  assert private.email_html('A <b>', array['x & y'], 'Go', 'https://x.test/?a=1&b=2') like '%A &lt;b&gt;%x &amp; y%a=1&amp;b=2%', 'html is escaped';
+end $$;
+select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- buyer
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error('select public.admin_email_status()', '%Landed team%');
+  perform pg_temp.expect_error($q$select public.admin_set_email_sender('re_1234567890abc', null)$q$, '%Landed team%');
+  perform pg_temp.expect_error($q$select public.send_auth_email('{}')$q$, '%permission denied%');
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.admin_email_status();
+  assert not (r ->> 'key_set')::boolean and not (r ->> 'pg_net')::boolean, 'status shows the sender is off: ' || r::text;
+  assert jsonb_array_length(r -> 'recent') >= 2, 'recent emails listed';
+  perform pg_temp.expect_error($q$select public.admin_set_email_sender('sk_live_123', null)$q$, '%starts with re_%');
+  perform pg_temp.expect_error($q$select public.admin_set_email_sender(null, 'not an address')$q$, '%Landed <hello@%');
+  perform public.admin_set_email_sender(null, 'Landed <hello@landed.example>');
+  assert public.admin_email_status() ->> 'from' = 'Landed <hello@landed.example>', 'sender address saved';
+  assert public.admin_send_test_email() ->> 'status' = 'not_sent', 'test email reports not sent';
+end $$;
+reset role;
 
 select 'security and flow checks passed' as result;

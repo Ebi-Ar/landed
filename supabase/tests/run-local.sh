@@ -9,6 +9,9 @@ DB=${LANDED_TEST_DB:-landed_test}
 PSQL=(psql -v ON_ERROR_STOP=1 -q -X)
 
 "${PSQL[@]}" -d postgres -c "drop database if exists $DB" -c "create database $DB"
+# Seasons decide what the example sellers have. Pin "today" to a day in the
+# middle of the lobster season so the tests always see the same world.
+"${PSQL[@]}" -d postgres -c "alter database $DB set landed.today = '${LANDED_TODAY:-2026-09-01}'"
 # Roles are cluster-wide; ignore "already exists" from earlier runs.
 "${PSQL[@]}" -d "$DB" -v ON_ERROR_STOP=0 -f supabase/tests/supabase_stub.sql 2>&1 | grep -v 'already exists' || true
 

@@ -8,5 +8,8 @@ export const SITE = {
   legalUpdated: 'December 2, 2026',
 }
 
+/** The live site's addresses. Visits are only counted here, not on previews or local runs. Add the new domain when there is one. */
+export const LIVE_HOSTS = ['landed-nb.vercel.app']
+
 /** Link to the contact form with a topic picked (messages go to Admin → Messages). */
 export const contactHref = (topic?: 'selling' | 'order' | 'partnership' | 'privacy' | 'other') => `/contact${topic ? `?topic=${topic}` : ''}`

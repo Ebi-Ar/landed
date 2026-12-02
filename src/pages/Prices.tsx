@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PriceIndexList, Ticker } from '@/components/PriceIndexList'
+import { ReportPrice } from '@/components/ReportPrice'
 import { Chips, ErrorNote, Loading, PageTitle } from '@/components/ui'
 import type { BoardRange } from '@/lib/board'
 import { byFoodGroup, FOOD_GROUPS, foodGroupName } from '@/lib/format'
@@ -77,6 +78,7 @@ export default function Prices() {
           Real sales on Landed plus price reports from local sellers and buyers. Each fair range is the middle 80% of prices from the last two weeks, worked out
           every night. Listings inside the range get a “Fair price” badge. {FAIR_NOTE}
         </p>
+        <ReportPrice className="btn alt sm:w-fit!" />
       </div>
     </>
   )

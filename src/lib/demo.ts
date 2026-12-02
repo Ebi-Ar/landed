@@ -9,7 +9,7 @@ export const DEMO_ACCOUNTS = [
     next: '/shop',
     role: 'Buyer',
     name: 'Sam Gallant',
-    text: 'Browse the map, order lobster for pickup at the wharf and follow the order as the seller confirms it.',
+    text: 'Browse the map, order Marc’s catch of the day for pickup at the wharf and follow the order as he confirms it.',
   },
   {
     key: 'marc',
@@ -17,7 +17,7 @@ export const DEMO_ACCOUNTS = [
     next: '/sell',
     role: 'Fisher',
     name: 'Marc Leblanc',
-    text: 'Switch “At the wharf now” on, check today’s fair price, list a new batch with a label and handle orders.',
+    text: 'Lobster from August to October, snow crab in spring, smelt in winter. Check today’s fair price, list a batch with a label and handle orders.',
   },
   {
     key: 'lise',
@@ -30,7 +30,7 @@ export const DEMO_ACCOUNTS = [
 ] as const
 
 export const SAMPLE_LABELS = [
-  { code: 'LD-8F3K2Q', text: 'A real label on today’s lobster', tone: 'kelp' },
+  { code: 'LD-8F3K2Q', text: 'A real label on Marc’s latest catch', tone: 'kelp' },
   { code: 'LD-0X4K8L', text: 'A real label that someone copied', tone: 'warn' },
   { code: 'LD-QQ7Z2W', text: 'A made-up label', tone: 'bad' },
 ] as const

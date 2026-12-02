@@ -30,7 +30,7 @@ Without the Supabase variables, the app shows a "not connected" screen instead o
    supabase link --project-ref <your-project-ref>
    supabase db push --include-seed
    ```
-3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. **Confirm email** is off (`enable_confirmations = false` in `supabase/config.toml`, pushed with `supabase config push`): Supabase's built-in mailer only delivers to the project team, so real people would never get the link. Turn it back on once a custom SMTP sender is set up under `[auth.email.smtp]`; password-reset emails need that sender too.
+3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. **Confirm email** is off (`enable_confirmations = false` in `supabase/config.toml`, pushed with `supabase config push`): Supabase's built-in mailer only delivers to the project team, so real people would never get the link. Account emails (password resets, email changes) go through Landed's own sender via the Send Email hook (`[auth.hook.send_email]`), so once the sender is on in **Admin → Email** you can turn confirmation back on.
 4. Give the admin account a password in the **SQL editor**. The repo never contains it:
    ```sql
    update auth.users set encrypted_password = extensions.crypt('<a strong password>', extensions.gen_salt('bf'))
@@ -72,9 +72,9 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 
 1. **Buyer phone:** open **Shop** and tap **Show map**. Point out the farm, wharf, pickup and market pins. A filled pin means the seller is there now.
 2. **Seller phone (Marc):** switch **At the wharf now** off and on. The pin changes on the buyer phone.
-3. Marc checks **Prices**: today's fair range for lobster, then switches to mackerel.
-4. Marc taps **Add batch**, scans a blank label from the printed sheet, picks lobster, enters 80 lb at a fair price, takes a photo and watches the checks pass.
-5. **Buyer phone:** the new lobster appears in Shop, on the map and in the list. Order 5 lb for pickup at the wharf.
+3. Marc checks **Prices**: today's fair range for his catch, then for lobster. Report a price with **Report a price**.
+4. Marc taps **Add batch**, scans a blank label from the printed sheet, picks what's in season, enters an amount at a fair price, takes a photo and watches the checks pass. Marc's example catch follows the real seasons: lobster (LFA 25) from about August 10 to October 12, snow crab from April to July, smelt from October to mid-March. Out-of-season foods are marked in the picker and are held for review if listed. To show that, pick lobster in winter.
+5. **Buyer phone:** the new batch appears in Shop, on the map and in the list. Order 5 lb for pickup at the wharf.
 6. Marc confirms, then marks it ready. The buyer phone updates.
 7. Hand a judge the labelled box. They scan it with their own phone camera and see the verified journey.
 8. Scan the copied label `LD-0X4K8L` and a fake one such as `LD-QQ7Z2W` to show the warnings.
@@ -94,19 +94,27 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 - Photos are taken in the app and re-encoded on the phone, which strips EXIF and GPS data. The photo's coordinates are never stored; only the result of the photo-place check is kept.
 - Sign-up, label checks, new batches, orders and label lookups are rate limited. Admin actions are logged in `private.admin_log`. No card data exists anywhere: buyers pay at pickup.
 
-## Order emails (optional)
+## Email
 
-Buyers get an email when they order and at each status change. This is off until you set it up:
+One sender, [Resend](https://resend.com) (free up to 3,000 emails a month), sends everything: password resets and other account emails (the Supabase Send Email hook calls `public.send_auth_email`), order updates for buyers, new-order emails for sellers, seller approvals, and notes to the team about new applications and contact messages. It's off until you switch it on in **Admin → Email**:
 
-1. Database → Extensions: enable `pg_net`.
-2. In the SQL editor: `select vault.create_secret('<resend api key>', 'resend_api_key');`
-3. Optional: `insert into private.settings values ('email.from', '"Landed <orders@your-domain>"', null), ('site.url', '"https://landed-nb.vercel.app"', null);`
+1. Create a Resend account, add your domain under **Domains** and add the DNS records it shows at your domain provider.
+2. Create an API key with sending access. In **Admin → Email**, paste the key (it goes into Supabase Vault and is never shown again) and a sender on that domain, e.g. `Landed <hello@your-domain.ca>`.
+3. Press **Send me a test**. The list below it shows what Resend did with every email.
 
-Sample accounts (`@example.com`) never get email.
+Until then nothing is sent and every email is logged as "not sent". Without your own domain, Resend's test sender only delivers to the address you signed up to Resend with. Example accounts (`@example.com`) never get email. Supabase's own limit of `email_sent` per hour (`[auth.rate_limit]`) still applies to account emails.
+
+## Traction (Admin → Traction)
+
+Real visitors, accounts, sellers, orders, label scans and price reports, with daily charts, where visits come from and the most-viewed pages. **Copy summary** gives a few lines for a deck. Visits are counted on the live site only (`LIVE_HOSTS` in `src/lib/site.ts`), without cookies: the server hashes the network address and browser with a salt that changes every day, never stores the address, and leaves out bots and admins. Example accounts and the team are left out of every count. Add `?ref=<name>` to links you share (posters, emails, the pitch deck) to see them as a source.
+
+## Foods and seasons
+
+`products.sellable` and `products.rules_note` hold what Landed can sell and why (checked against DFO on 2026-12-02): Atlantic mackerel (commercial fishery closed since 2022) and striped bass (no commercial fishery since 1996) are not sellable; herring is fall only; haddock is sold whole, because filleting needs a processing licence. `public.product_seasons` holds seasons by fishing area (lobster LFAs 23, 25, 35, 36 and 38) and for smelt; other foods use `season_months`. A fisher picks their lobster area when applying, and each batch's "In season" check uses it. DFO moves the dates a few days each year, so check them each season.
 
 ## Tests
 
-The database tests run on a plain local Postgres; Docker isn't needed. They apply every migration and the seed to a throwaway database, then check row-level security and the server functions as anon, buyer, Marc, Lise, a new seller and an admin:
+The database tests run on a plain local Postgres; Docker isn't needed. They apply every migration and the seed to a throwaway database, then check row-level security and the server functions as anon, buyer, Marc, Lise, a new seller and an admin. "Today" is pinned to September 1 (lobster season) so the example world is the same on every run; set `LANDED_TODAY=YYYY-MM-DD` to build it for another day:
 
 ```bash
 PGHOST=localhost PGPORT=5432 PGUSER=postgres npm run db:test
@@ -136,6 +144,6 @@ The link preview points at `https://landed-nb.vercel.app/og.png` (set in `index.
 
 - The map uses OpenFreeMap (free, no key, no usage cap, but no uptime guarantee). If the pilot needs one, self-host the tiles or move to a paid provider.
 - Set `checks.demo_skip_photo_place` and `demo.nightly_reset` to `false` in `supabase/thresholds.sql` once the example sellers are no longer needed. The morning reset only replaces example data, so real sellers are safe either way.
-- Replace the sample product season months with real DFO and provincial seasons.
+- Check the lobster and smelt dates in `public.product_seasons` against DFO each season, and confirm the open questions (clams, mussels, gaspereau, shucked scallops) with DFO and NB Health.
 - Have a lawyer review `/privacy` and `/terms` (plain-language drafts written from what the code collects) before real sellers join.
 - The "Preview" notice at the top of every page and on label pages says the data is examples. Remove `PreviewBanner` and the line in `src/label/LabelPage.tsx` once real sellers are live.

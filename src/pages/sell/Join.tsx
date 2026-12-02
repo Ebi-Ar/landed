@@ -8,7 +8,8 @@ import { ProductIcon } from '@/components/ProductIcon'
 import { byFoodGroup } from '@/lib/format'
 import { Alert, Loading, PageTitle, Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { useMarkets, useProducts } from '@/lib/queries'
+import { useMarkets, useProductSeasons, useProducts } from '@/lib/queries'
+import { seasonAreas } from '@/lib/seasons'
 import { errorMessage, supabase } from '@/lib/supabase'
 import type { SellerKind } from '@/lib/types'
 
@@ -18,6 +19,7 @@ export default function Join() {
   const navigate = useNavigate()
   const products = useProducts()
   const markets = useMarkets()
+  const seasons = useProductSeasons()
   const [editing, setEditing] = useState(false)
 
   const [kind, setKind] = useState<SellerKind>('fisher')
@@ -31,6 +33,7 @@ export default function Join() {
   const [lease, setLease] = useState('')
   const [farmReg, setFarmReg] = useState('')
   const [chosen, setChosen] = useState<string[]>([])
+  const [areas, setAreas] = useState<Record<string, string>>({})
   const [plan, setPlan] = useState<Record<string, { size_text: string; expected_qty: string }>>({})
   const [marketIds, setMarketIds] = useState<string[]>([])
   const [pinType, setPinType] = useState<'exact' | 'pickup'>('pickup')
@@ -44,7 +47,12 @@ export default function Join() {
 
   const sea = kind !== 'farmer'
   const land = kind !== 'fisher'
-  const catalogue = useMemo(() => (products.data ?? []).filter((p) => (p.category === 'sea' ? sea : land)), [products.data, sea, land])
+  // Only foods Landed can sell (mackerel and striped bass are left out while their fisheries are closed).
+  const catalogue = useMemo(() => (products.data ?? []).filter((p) => p.sellable && (p.category === 'sea' ? sea : land)), [products.data, sea, land])
+  // Foods whose season depends on the fishing area (lobster) ask for the area.
+  const areaChoices = chosen
+    .map((s) => ({ product: products.data?.find((p) => p.slug === s), areas: seasonAreas(s, seasons.data ?? []) }))
+    .filter((x) => x.product && x.areas.length && catalogue.some((p) => p.slug === x.product!.slug))
   const landChosen = chosen.filter((s) => products.data?.find((p) => p.slug === s)?.category === 'land')
 
   const submit = useMutation({
@@ -65,6 +73,7 @@ export default function Join() {
           show_phone: showPhone,
           origin,
           credentials,
+          areas,
           products: chosen.filter((s) => catalogue.some((p) => p.slug === s)),
           season_plan: landChosen.map((s) => ({ product: s, size_text: plan[s]?.size_text ?? '', expected_qty: Number(plan[s]?.expected_qty || 0) })),
           markets: marketIds,
@@ -195,6 +204,28 @@ export default function Join() {
             </div>
           ))}
         </div>
+
+        {areaChoices.length > 0 && (
+          <div className="card">
+            <h2>Fishing area</h2>
+            <p className="small m-0">The season depends on where you fish, so each batch is checked against your area’s season.</p>
+            {areaChoices.map(({ product: p, areas: list }) => (
+              <label key={p!.slug} className="field">
+                {p!.short_name} fishing area
+                <select required value={areas[p!.slug] ?? ''} onChange={(e) => setAreas((x) => ({ ...x, [p!.slug]: e.target.value }))}>
+                  <option value="" disabled>
+                    Pick your area
+                  </option>
+                  {list.map((a) => (
+                    <option key={a.area} value={a.area}>
+                      {a.name} · {a.windows.join(' and ')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
 
         {landChosen.length > 0 && (
           <div className="card">

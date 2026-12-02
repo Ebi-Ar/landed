@@ -38,6 +38,7 @@ export function summarize(rows: IndexRow[], products: Product[]): Record<string,
   }
   const out: Record<string, PriceSummary> = {}
   for (const p of products) {
+    if (!p.sellable) continue
     const list = (byProduct.get(p.slug) ?? []).sort((a, b) => a.date.localeCompare(b.date))
     const today = list.at(-1)
     if (!today) continue

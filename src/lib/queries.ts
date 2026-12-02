@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { summarize } from './prices'
 import type {
-  Batch, Credential, DirectorySeller, IndexRow, Market, Order, Product, SeasonPlan, SellerLocation,
+  Batch, Credential, DirectorySeller, IndexRow, Market, Order, Product, ProductSeason, SeasonPlan, SellerLocation,
 } from './types'
 
 const LIVE_REFRESH = 30_000
@@ -19,6 +19,14 @@ export function useProducts() {
     queryKey: ['products'],
     queryFn: () => rows<Product[]>(supabase.from('products').select('*').order('sort')),
     staleTime: 10 * 60_000,
+  })
+}
+
+export function useProductSeasons() {
+  return useQuery({
+    queryKey: ['product_seasons'],
+    queryFn: () => rows<ProductSeason[]>(supabase.from('product_seasons').select('*').order('id')),
+    staleTime: 60 * 60_000,
   })
 }
 
@@ -129,8 +137,8 @@ export function useSellerProducts(sellerId: string | undefined) {
   return useQuery({
     queryKey: ['seller', 'products', sellerId],
     queryFn: () =>
-      rows<Array<{ product_id: string; approved: boolean }>>(
-        supabase.from('seller_products').select('product_id, approved').eq('seller_id', sellerId!),
+      rows<Array<{ product_id: string; approved: boolean; area: string | null }>>(
+        supabase.from('seller_products').select('product_id, approved, area').eq('seller_id', sellerId!),
       ),
     enabled: Boolean(sellerId),
   })

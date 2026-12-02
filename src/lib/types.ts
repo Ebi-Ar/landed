@@ -88,6 +88,24 @@ export interface Product {
   shelf_days: number
   boat_limit: number | null
   sort: number
+  /** False for foods Landed can't sell (e.g. mackerel while the fishery is closed). */
+  sellable: boolean
+  /** Plain-language rule: why it can't be sold, or how its season works. */
+  rules_note: string | null
+  rules_checked_on: string | null
+  rules_source: string | null
+}
+
+/** A season window as month-day pairs ('08-10' to '10-12'); area null = the whole province. */
+export interface ProductSeason {
+  id: number
+  product_id: string
+  area: string | null
+  area_name: string | null
+  opens: string
+  closes: string
+  source: string | null
+  checked_on: string | null
 }
 
 export interface Market {

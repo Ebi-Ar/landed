@@ -11,7 +11,8 @@ import { Sheet } from '@/components/Sheet'
 import { Alert, CheckList } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { labelUrl, normalizeCode } from '@/lib/labels'
-import { useBlankLabelCount, useCatalog, usePriceIndex, useSellerProducts } from '@/lib/queries'
+import { useBlankLabelCount, useCatalog, usePriceIndex, useProductSeasons, useSellerProducts } from '@/lib/queries'
+import { seasonState } from '@/lib/seasons'
 import { errorMessage, PHOTO_BUCKET, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
 import { money, pinKind, pinWord, qtyText, unitPlural } from '@/lib/format'
@@ -45,6 +46,7 @@ export default function AddBatch() {
   const cat = useCatalog()
   const { summary } = usePriceIndex()
   const products = useSellerProducts(seller?.id)
+  const seasons = useProductSeasons()
   const labels = useBlankLabelCount(seller?.id)
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -68,10 +70,21 @@ export default function AddBatch() {
   const [labelsOnBatch, setLabelsOnBatch] = useState(1)
 
   const approved = useMemo(
-    () => (products.data ?? []).filter((p) => p.approved).map((p) => cat.productBySlug[p.product_id]).filter(Boolean).sort((a, b) => a.sort - b.sort),
+    () =>
+      (products.data ?? [])
+        .filter((p) => p.approved)
+        .map((p) => cat.productBySlug[p.product_id])
+        .filter((p) => p?.sellable)
+        .sort((a, b) => a.sort - b.sort),
     [products.data, cat.productBySlug],
   )
   const p = product ? cat.productBySlug[product] : undefined
+  const seasonOf = (slug: string) => {
+    const prod = cat.productBySlug[slug]
+    const area = (products.data ?? []).find((x) => x.product_id === slug)?.area
+    return prod ? seasonState(prod, area, seasons.data ?? []) : null
+  }
+  const pSeason = p ? seasonOf(p.slug) : null
   const sum = product ? summary?.[product] : undefined
   const me = seller ? cat.sellerById[seller.id] : undefined
   const pickupOptions = [
@@ -283,11 +296,17 @@ export default function AddBatch() {
               >
                 <ProductIcon icon={x.icon} />
                 {x.short_name}
+                {seasonOf(x.slug)?.ok === false && <span className="text-[11.5px] font-medium text-muted">{seasonOf(x.slug)!.text}</span>}
               </button>
             ))}
           </div>
           <p className="small mt-1.5">Selling something new? Ask for it under Profile first, so it can be checked.</p>
         </div>
+        {p && pSeason && !pSeason.ok && (
+          <Alert tone="warn" title={`${p.short_name} is out of season`}>
+            {pSeason.text}. You can still list it, but it will wait for the Landed team to check it before buyers see it.
+          </Alert>
+        )}
         {p && (
           <>
             <div className="grid grid-cols-2 gap-2">

@@ -235,6 +235,13 @@ max_frequency = "5s"
 # enabled = true
 # uri = "pg-functions://postgres/auth/before-user-created-hook"
 
+# Landed sends account emails (password resets, email changes) itself, through
+# the same Resend sender as order emails. See
+# supabase/migrations/20261202000500_email_sender.sql and Admin → Email.
+[auth.hook.send_email]
+enabled = true
+uri = "pg-functions://postgres/public/send_auth_email"
+
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
 # [auth.hook.custom_access_token]
 # enabled = true

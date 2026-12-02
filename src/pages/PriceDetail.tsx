@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ChangeText } from '@/components/FairBadge'
 import { ProductTile } from '@/components/ProductIcon'
+import { ReportPrice } from '@/components/ReportPrice'
 import { Alert, BackLink, ErrorNote, Loading } from '@/components/ui'
 import { useCatalog, useLiveBatches, usePriceIndex } from '@/lib/queries'
 import { FAIR_NOTE } from '@/lib/prices'
@@ -22,11 +23,28 @@ export default function PriceDetail() {
   if (isLoading) return <Loading />
   if (error) return <ErrorNote error={error} />
   const s = summary?.[product]
+  const known = productBySlug[product]
+  if (known && !known.sellable)
+    return (
+      <>
+        <BackLink />
+        <h1>{known.name}</h1>
+        <Alert tone="warn" title="Not sold on Landed">
+          {known.rules_note}{' '}
+          {known.rules_source && (
+            <a href={known.rules_source} target="_blank" rel="noreferrer">
+              Source
+            </a>
+          )}
+        </Alert>
+      </>
+    )
   if (!s)
     return (
       <>
         <BackLink />
         <Alert tone="info">No prices for this product yet.</Alert>
+        <ReportPrice product={product} />
       </>
     )
   const p = s.product
@@ -82,6 +100,12 @@ export default function PriceDetail() {
           {n ? `See ${p.short_name.toLowerCase()} for sale near you (${n})` : `Nothing for sale right now. See what’s fresh`}
         </Link>
       )}
+      <div className="card">
+        <h3>Seen a price for {p.short_name.toLowerCase()}?</h3>
+        <p className="small m-0">Report what you paid, sold at or saw at a store or market. It counts in tonight’s update.</p>
+        <ReportPrice product={p.slug} className="btn alt sm:w-fit!" />
+      </div>
+      {p.rules_note && <p className="small m-0">{p.rules_note}</p>}
       <p className="small m-0">{FAIR_NOTE}</p>
     </>
   )

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { Loading } from './components/ui'
+import { usePageViews } from './lib/analytics'
 import { useAuth } from './lib/auth'
 import { isConfigured } from './lib/supabase'
 
@@ -36,6 +37,7 @@ const NotFound = lazy(() => import('./pages/NotFound'))
 const NotConnected = lazy(() => import('./pages/NotConnected'))
 
 function ScrollToTop() {
+  usePageViews()
   const { pathname, hash } = useLocation()
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()

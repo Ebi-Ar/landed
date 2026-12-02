@@ -8,10 +8,13 @@ import { shortDate } from '@/lib/format'
 import { LABELS_PER_SHEET, MAX_BLANK_LABELS } from '@/lib/labels'
 import { useBlankLabelCount, useLabelSets } from '@/lib/queries'
 import { errorMessage, supabase } from '@/lib/supabase'
+import { useToast } from '@/lib/toast'
 
-/** Profile → Labels: sellers make their own labels and print them, free, on sticker paper. */
+/** Profile → Labels: sellers print their own labels, free, on sticker paper, or order a printed roll from the team. */
 export function LabelSets() {
-  const { seller } = useAuth()
+  const auth = useAuth()
+  const seller = auth.seller
+  const toast = useToast()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [sheets, setSheets] = useState(1)
@@ -26,6 +29,16 @@ export function LabelSets() {
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['seller', 'labels'] })
       navigate(`/sell/labels/${r.roll_id}`)
+    },
+  })
+  const orderRoll = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('request_label_roll')
+      if (error) throw error
+    },
+    onSuccess: () => {
+      auth.refreshMe()
+      toast('Roll requested. The Local Root team will mail it out.')
     },
   })
   if (!seller) return null
@@ -73,12 +86,21 @@ export function LabelSets() {
         </form>
       )}
       {make.error && <Alert tone="bad">{errorMessage(make.error)}</Alert>}
+      {approved && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          <span className="small">No printer? Order a printed roll and we’ll mail it to you.</span>
+          <button className="btn sm alt" disabled={Boolean(seller.roll_requested_at) || orderRoll.isPending} onClick={() => orderRoll.mutate()}>
+            {seller.roll_requested_at ? `Requested ${shortDate(seller.roll_requested_at)}` : 'Order a roll'}
+          </button>
+        </div>
+      )}
+      {orderRoll.error && <Alert tone="bad">{errorMessage(orderRoll.error)}</Alert>}
       {sets.data && sets.data.length > 0 && (
         <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
           {sets.data.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-2 py-2">
               <span className="small">
-                {s.size} labels · {shortDate(s.issued_at)} · {s.blank} blank
+                {s.note === 'Printed by the seller' ? 'Printed by you' : 'Roll from Local Root'} · {s.size} labels · {shortDate(s.issued_at)} · {s.blank} blank
               </span>
               {s.blank > 0 && (
                 <Link to={`/sell/labels/${s.id}`} className="link text-[14px]!">

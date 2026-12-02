@@ -25,7 +25,7 @@ export default function About() {
         <li>
           A label is a random code, <code>LR-</code> plus six characters, printed on a QR sticker. The QR code only links to the label page on Local Root.
         </li>
-        <li>Verified sellers print their own labels. Each label belongs to the seller who made it, and nobody else can activate it.</li>
+        <li>Verified sellers print their own labels or get a printed roll from us. Each label belongs to one seller, and nobody else can activate it.</li>
         <li>
           When a seller lists a batch, Local Root checks that the seller is approved, that the product is in season and matches their licence or registration, that
           the amount is realistic, and that the photo was taken in the app. If anything doesn’t add up, the batch waits for a person to review it.

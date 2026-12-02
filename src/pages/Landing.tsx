@@ -24,7 +24,7 @@ const SELLER_POINTS = [
 const FAQ: Array<[string, string]> = [
   ['Does it cost anything to buy?', 'No. Browsing, ordering and checking labels are free. You pay the seller directly at pickup, the way you would at the wharf or the farm stand.'],
   ['Who can sell on Local Root?', 'Licensed fishers and registered farms in New Brunswick. We check every seller’s fishing licence and boat, or farm registration, before they can activate labels.'],
-  ['How do the labels work?', 'Each label is a random code printed on a QR sticker. Sellers print their own labels from their account. A label only works for the seller it was made for, and only after the batch passes our checks. If a label is copied or made up, the label page says so.'],
+  ['How do the labels work?', 'Each label is a random code printed on a QR sticker. Sellers print their own labels or get a printed roll from us. A label only works for the seller it was made for, and only after the batch passes our checks. If a label is copied or made up, the label page says so.'],
   ['Where is Local Root available?', 'We’re starting in southeast New Brunswick: Moncton, Shediac, Bouctouche, Sackville and the coast around them.'],
   ['What does “Preview” mean?', 'Local Root works end to end today, but the sellers, listings and prices you see are examples while we sign up our first fishers and farmers. Nothing you order from an example seller will be fulfilled.'],
 ]
@@ -136,7 +136,7 @@ export default function Landing() {
             <span className="eyebrow">For fishers and farmers</span>
             <h2 className="text-[34px]! leading-tight lg:text-[42px]!">Sell to your neighbours without giving up your day</h2>
             <p className="m-0 text-[18px] leading-relaxed text-muted">
-              Local Root is the simplest way to sell direct: labels you print yourself for everything you sell, a fair price you can see before you set yours, and buyers who
+              Local Root is the simplest way to sell direct: one set of labels for everything you sell, a fair price you can see before you set yours, and buyers who
               come to you.
             </p>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -156,7 +156,7 @@ export default function Landing() {
           <div className="grid gap-4 sm:grid-cols-2">
             {[
               { Icon: ChartLine, title: 'Fair price, every day', text: 'The Local Root Price Index shows the local range for each product, worked out every night.' },
-              { Icon: Tag, title: 'Print your own labels', text: 'Free, on sticker paper. The same labels work for lobster, potatoes or honey. Scan one and you’re live.' },
+              { Icon: Tag, title: 'Labels for everything', text: 'Print them free on sticker paper, or get a roll from us. They work for lobster, potatoes or honey. Scan one and you’re live.' },
               { Icon: Phone, title: 'Buyers call you', text: 'Show your number if you want to. Hide it and buyers order through Local Root instead.' },
               { Icon: BadgeCheck, title: 'A verified badge', text: 'Your licence or farm registration is checked once, then shown on every label.' },
             ].map(({ Icon, title, text }) => (

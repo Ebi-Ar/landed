@@ -543,7 +543,6 @@ set role authenticated;
 do $$
 declare r jsonb; v_before int; v_blank int; v int;
 begin
-  perform pg_temp.expect_error('select public.request_label_roll()', '%Print your own%');
   perform pg_temp.expect_error('select public.print_labels(0)', '%1 to 5 sheets%');
   perform pg_temp.expect_error('select public.print_labels(6)', '%1 to 5 sheets%');
 
@@ -567,6 +566,9 @@ begin
   select count(*) into v_blank from public.labels where status = 'blank' and batch_id is null;
   assert v_blank between 281 and 300, 'filled close to the limit, got ' || v_blank;
   perform pg_temp.expect_error('select public.print_labels(1)', '%can have up to 300 at a time%');
+  -- Ordering a printed roll from the team still works alongside printing.
+  perform public.request_label_roll();
+  assert (select roll_requested_at from public.sellers where id = private.my_seller_id()) is not null, 'roll request saved';
 end $$;
 reset role;
 
@@ -576,8 +578,5 @@ do $$ begin
   assert not exists (select 1 from public.label_rolls where note = 'Printed by the seller'), 'Lise can’t see Marc’s label sets';
 end $$;
 reset role;
-do $$ begin
-  assert not exists (select 1 from public.sellers where roll_requested_at is not null), 'no open roll requests';
-end $$;
 
 select 'security and flow checks passed' as result;

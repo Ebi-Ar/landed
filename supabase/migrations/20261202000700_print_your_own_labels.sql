@@ -1,12 +1,11 @@
--- Sellers print their own labels (decided 2026-12-02). The team no longer mails rolls.
+-- Sellers can print their own labels (decided 2026-12-02). Ordering a printed
+-- roll from the team stays for now (request_label_roll, Admin → Issue roll).
 --
 -- * An approved seller makes labels from their profile: 1 to 5 sheets of 20,
 --   printed at home or at a print shop on sticker paper. Each set is a
 --   label_rolls row with the note "Printed by the seller".
 -- * A seller can hold at most labels.max_blank (300) blank labels, so codes
 --   aren't stockpiled. Printing a set again doesn't make new codes.
--- * Ordering a roll from the team is gone: request_label_roll now says where
---   to print instead, and open requests are cleared.
 -- * Admins still see every set and can still make one for a seller (the demo sheet).
 
 create function public.print_labels(p_sheets integer) returns jsonb
@@ -62,15 +61,6 @@ end $$;
 
 revoke all on function public.print_labels(integer) from public, anon;
 grant execute on function public.print_labels(integer) to authenticated;
-
--- ---------------------------------------------------------------- no more mailed rolls
-create or replace function public.request_label_roll() returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  raise exception 'Local Root doesn’t mail labels. Print your own from Profile → Labels.' using errcode = 'P0001';
-end $$;
-
-update public.sellers set roll_requested_at = null where roll_requested_at is not null;
 
 insert into private.settings (key, value, note) values
   ('labels.max_blank',        '300', 'Most blank labels one seller can hold. Sellers print their own, so this stops codes being stockpiled.'),

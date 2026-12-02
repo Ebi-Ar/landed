@@ -257,7 +257,7 @@ export default function AddBatch() {
         </form>
         {labels.data === 0 && (
           <Alert tone="warn">
-            You’re out of blank labels. <Link className="link" to="/sell/profile#labels">Print more in Profile</Link>.
+            You’re out of blank labels. <Link className="link" to="/sell/profile#labels">Print more or order a roll in Profile</Link>.
           </Alert>
         )}
         {scanSheet}

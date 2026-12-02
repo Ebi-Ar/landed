@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Printer } from 'lucide-react'
+import { Alert } from '@/components/ui'
+import { useAuth } from '@/lib/auth'
+import { shortDate } from '@/lib/format'
+import { LABELS_PER_SHEET, MAX_BLANK_LABELS } from '@/lib/labels'
+import { useBlankLabelCount, useLabelSets } from '@/lib/queries'
+import { errorMessage, supabase } from '@/lib/supabase'
+
+/** Profile → Labels: sellers make their own labels and print them, free, on sticker paper. */
+export function LabelSets() {
+  const { seller } = useAuth()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const [sheets, setSheets] = useState(1)
+  const blank = useBlankLabelCount(seller?.id)
+  const sets = useLabelSets(seller?.id)
+  const make = useMutation({
+    mutationFn: async (n: number) => {
+      const { data, error } = await supabase.rpc('print_labels', { p_sheets: n })
+      if (error) throw error
+      return data as { roll_id: string; size: number }
+    },
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['seller', 'labels'] })
+      navigate(`/sell/labels/${r.roll_id}`)
+    },
+  })
+  if (!seller) return null
+
+  const approved = seller.status === 'approved'
+  const maxSheets = Math.max(0, Math.min(5, Math.floor((MAX_BLANK_LABELS - (blank.data ?? 0)) / LABELS_PER_SHEET)))
+  const chosen = Math.min(sheets, maxSheets)
+
+  return (
+    <div className="card" id="labels">
+      <div>
+        <h2>Labels</h2>
+        <span className="small">{blank.data ?? '–'} blank labels · they only work for your account</span>
+      </div>
+      <p className="small m-0">
+        Print your own labels, free, on sticker paper. Fish and seafood need waterproof sticker paper that holds up on ice. Each label goes on one batch.
+      </p>
+      {!approved ? (
+        <span className="small">You can make labels once your seller account is approved.</span>
+      ) : blank.isLoading ? null : maxSheets === 0 ? (
+        <span className="small">
+          You have {blank.data} blank labels, the most you can hold at once. Use those first, or print them again below.
+        </span>
+      ) : (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            make.mutate(chosen)
+          }}
+        >
+          <label className="field">
+            How many
+            <select value={chosen} onChange={(e) => setSheets(Number(e.target.value))}>
+              {Array.from({ length: maxSheets }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? 'sheet' : 'sheets'} · {n * LABELS_PER_SHEET} labels
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="btn sm" disabled={make.isPending}>
+            <Printer /> {make.isPending ? 'Making…' : 'Make and print'}
+          </button>
+        </form>
+      )}
+      {make.error && <Alert tone="bad">{errorMessage(make.error)}</Alert>}
+      {sets.data && sets.data.length > 0 && (
+        <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
+          {sets.data.map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+              <span className="small">
+                {s.size} labels · {shortDate(s.issued_at)} · {s.blank} blank
+              </span>
+              {s.blank > 0 && (
+                <Link to={`/sell/labels/${s.id}`} className="link text-[14px]!">
+                  Print again
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

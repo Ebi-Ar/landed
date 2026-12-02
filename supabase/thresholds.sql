@@ -30,6 +30,10 @@ insert into private.settings (key, value, note) values
   ('rate.label_checks_per_hour',  '120',  'Blank-label checks per seller per hour.'),
   ('rate.batches_per_hour',       '30',   'New batches per seller per hour.'),
   ('rate.orders_per_hour',        '20',   'Orders per buyer per hour.'),
+  ('rate.label_sets_per_day',     '10',   'Label sets a seller can make in a day.'),
+
+  -- Labels (sellers print their own)
+  ('labels.max_blank',            '300',  'Most blank labels one seller can hold. Sellers print their own, so this stops codes being stockpiled.'),
 
   -- Demo
   ('demo.nightly_reset',          'true', 'Restore the sample world every morning, like Admin → Demo → Reset demo. Set to false for the pilot: a reset removes every batch, order, label and scan.'),

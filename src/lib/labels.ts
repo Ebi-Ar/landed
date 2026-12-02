@@ -3,6 +3,10 @@ import { SITE } from './site'
 /** Label codes: LR- plus 6 characters. */
 export const CODE_RE = /^LR-[A-Z0-9]{6}$/
 
+/** Sellers print their own labels: 20 to a Letter sheet, and at most 300 blank at a time (the server enforces both). */
+export const LABELS_PER_SHEET = 20
+export const MAX_BLANK_LABELS = 300
+
 export function normalizeCode(input: string) {
   let s = input.trim().toUpperCase().replace(/\s+/g, '')
   // A scanned QR is a full URL: https://<domain>/l/LR-XXXXXX

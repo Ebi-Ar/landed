@@ -35,7 +35,7 @@ const TOPIC_TEXT: Record<string, string> = {
 
 const FLAG_TEXT: Record<string, string> = {
   fake_code: 'Fake code scanned',
-  blank_scanned: 'Blank label scanned (roll may be lost or stolen)',
+  blank_scanned: 'Blank label scanned (may be lost or stolen)',
   too_many_scans: 'Too many scans for the batch size',
   far_scans: 'Scanned far from where it was sold',
   late_scan: 'Scanned long after it should be sold out',
@@ -54,7 +54,7 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>('traction')
   return (
     <>
-      <PageTitle title="Admin" sub="See traction, approve sellers, answer messages, issue label rolls, review held batches, copied labels and price reports. Every action is logged." />
+      <PageTitle title="Admin" sub="See traction, approve sellers, answer messages, see label sets, review held batches, copied labels and price reports. Every action is logged." />
       <Chips<Tab>
         label="Admin sections"
         value={tab}
@@ -65,7 +65,7 @@ export default function Admin() {
           ['messages', 'Messages'],
           ['held', 'Held batches'],
           ['flags', 'Flags'],
-          ['rolls', 'Label rolls'],
+          ['rolls', 'Labels'],
           ['reports', 'Price reports'],
           ['email', 'Email'],
           ['demo', 'Demo'],
@@ -123,7 +123,7 @@ function Sellers() {
   if (sellers.isLoading) return <Loading />
   if (sellers.error) return <ErrorNote error={sellers.error} />
   const order = { pending: 0, approved: 1, suspended: 2 }
-  const list = [...sellers.data!.sellers].sort((a, b) => order[a.status] - order[b.status] || Number(Boolean(b.roll_requested_at)) - Number(Boolean(a.roll_requested_at)))
+  const list = [...sellers.data!.sellers].sort((a, b) => order[a.status] - order[b.status])
   return (
     <div className="flex flex-col gap-2.5">
       {act.error && <Alert tone="bad">{errorMessage(act.error)}</Alert>}
@@ -154,7 +154,6 @@ function Sellers() {
               <dt>Products</dt>
               <dd>{prods.map((p) => (cat.productBySlug[p.product_id]?.short_name ?? p.product_id) + (p.area ? ` (${p.area})` : '')).join(', ') || '–'}</dd>
             </dl>
-            {s.roll_requested_at && <span className="badge fresh">Roll requested {shortDate(s.roll_requested_at)}</span>}
             <div className="flex flex-wrap items-center gap-2">
               {s.status !== 'approved' && (
                 <button className="btn sm kelp" disabled={act.isPending} onClick={() => act.mutate({ name: 'admin_set_seller_status', args: { p_seller: s.id, p_status: 'approved' }, done: `${s.display_name} approved` })}>
@@ -171,17 +170,17 @@ function Sellers() {
                   className="flex items-center gap-1.5"
                   onSubmit={(e) => {
                     e.preventDefault()
-                    act.mutate({ name: 'admin_issue_roll', args: { p_seller: s.id, p_size: Number(size[s.id] || 200) }, done: 'Roll issued. Print it under Label rolls.' })
+                    act.mutate({ name: 'admin_issue_roll', args: { p_seller: s.id, p_size: Number(size[s.id] || 200) }, done: 'Labels made. Print them under Labels.' })
                   }}
                 >
                   <input
-                    aria-label="Labels in the roll"
+                    aria-label="How many labels"
                     inputMode="numeric"
                     className="w-16 rounded-lg border border-line bg-surface px-2 py-1.5 text-[13px]"
                     value={size[s.id] ?? '200'}
                     onChange={(e) => setSize((x) => ({ ...x, [s.id]: e.target.value }))}
                   />
-                  <button className="btn sm">Issue roll</button>
+                  <button className="btn sm alt">Make labels</button>
                 </form>
               )}
             </div>
@@ -301,18 +300,18 @@ function Rolls() {
   if (rolls.error) return <ErrorNote error={rolls.error} />
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="small m-0">Issue a roll from the Sellers tab. Print the sheet for the demo; for the pilot, send the same sheet to a print shop on waterproof, tamper-evident stock.</p>
+      <p className="small m-0">Sellers make and print their own labels from Profile → Labels (up to 300 blank at a time). You can also make a set for a seller from the Sellers tab, for example the demo sheet.</p>
       {rolls.data!.rolls.map((r) => (
         <div key={r.id} className="card flex-row! items-center justify-between">
           <div>
             <b>{rolls.data!.names[r.seller_id] ?? 'Seller'}</b>
             <div className="small">
-              {r.size} labels · issued {shortDate(r.issued_at)}
+              {r.size} labels · {shortDate(r.issued_at)}
               {r.note ? ` · ${r.note}` : ''}
             </div>
           </div>
           <Link to={`/admin/rolls/${r.id}/print`} className="btn sm alt">
-            <Printer /> Print sheet
+            <Printer /> Print
           </Link>
         </div>
       ))}

@@ -32,7 +32,7 @@ const SellerPrices = lazy(() => import('./pages/sell/SellerPrices'))
 const Profile = lazy(() => import('./pages/sell/Profile'))
 const Join = lazy(() => import('./pages/sell/Join'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
-const PrintRoll = lazy(() => import('./pages/admin/PrintRoll'))
+const PrintLabels = lazy(() => import('./pages/PrintLabels'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const NotConnected = lazy(() => import('./pages/NotConnected'))
 
@@ -126,7 +126,8 @@ export default function App() {
           <Route path="/fresh" element={<Moved />} />
           <Route path="/soon/*" element={<Navigate to="/about" replace />} />
           <Route path="/l/:code" element={<LabelRoute />} />
-          <Route path="/admin/rolls/:rollId/print" element={<RequireAdmin><PrintRoll /></RequireAdmin>} />
+          <Route path="/admin/rolls/:rollId/print" element={<RequireAdmin><PrintLabels forAdmin /></RequireAdmin>} />
+          <Route path="/sell/labels/:rollId" element={<RequireSeller><PrintLabels /></RequireSeller>} />
           <Route element={<AppShell />}>
             <Route path="/shop" element={<Shop />} />
             <Route path="/prices" element={<Prices />} />

@@ -221,7 +221,7 @@ export default function AddBatch() {
       <>
         <div>
           <h1>Add a batch</h1>
-          <p className="sub">Peel a blank label off your Local Root roll and scan it. You’ll pick what it is next.</p>
+          <p className="sub">Peel off one of your blank Local Root labels and scan it. You’ll pick what it is next.</p>
         </div>
         <div className="labelcard">
           <BlankLabelArt />
@@ -232,9 +232,9 @@ export default function AddBatch() {
           </div>
         </div>
         <div className="card gap-1!">
-          <span className="small">Labels left on your roll</span>
+          <span className="small">Blank labels left</span>
           <span className="stat">{labels.data ?? '–'}</span>
-          <span className="small">One roll works for lobster, carrots, apples or anything else you’re approved to sell.</span>
+          <span className="small">Any blank label works for lobster, carrots, apples or anything else you’re approved to sell.</span>
         </div>
         {error && <Alert tone="bad">{error}</Alert>}
         <button className="btn" disabled={busy || labels.data === 0} onClick={() => setScanFor('first')}>
@@ -257,7 +257,7 @@ export default function AddBatch() {
         </form>
         {labels.data === 0 && (
           <Alert tone="warn">
-            Your roll is empty. <Link className="link" to="/sell/profile">Order a new roll in Profile</Link>.
+            You’re out of blank labels. <Link className="link" to="/sell/profile#labels">Print more in Profile</Link>.
           </Alert>
         )}
         {scanSheet}

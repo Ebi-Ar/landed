@@ -64,7 +64,7 @@ Vercel deploys from GitHub as before. In **Project → Settings → Environment 
 | Lise Ouellette, farmer | `lise@example.com` | `landed-demo` |
 | Local Root team (admin) | `admin@example.com` | set it yourself (step 4 above) |
 
-The **Try Local Root** page (`/try`, linked from the home page and footer) has one-tap buttons for the first three. Set `VITE_DEMO_LOGINS=false` to hide them. Marc and Lise each have a demo roll of 50 blank labels. The codes stay the same after every reset, so a printed sheet keeps working. To print it, go to **Admin → Label rolls → Print sheet**.
+The **Try Local Root** page (`/try`, linked from the home page and footer) has one-tap buttons for the first three. Set `VITE_DEMO_LOGINS=false` to hide them. Marc and Lise each have a demo set of 50 blank labels. The codes stay the same after every reset, so a printed sheet keeps working. To print it, go to **Admin → Labels → Print**.
 
 **Admin → Demo → Reset demo** restores the sample world before each pitch, with times relative to now, so "Landed 2 h ago" is true again. It replaces only example data: real sellers and buyers keep their accounts, labels, batches, orders, scans and sales. The server also does this by itself every morning at 6 a.m. Moncton time (pg_cron), so anyone who opens the live site later still sees fresh listings. Change the hour or turn it off with `demo.reset_hour` and `demo.nightly_reset` in `supabase/thresholds.sql`.
 
@@ -83,8 +83,8 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 
 ## How labels and trust work
 
-- A label is a random code (`LR-` plus 6 characters, with no look-alike characters) and the QR only links to `/l/<code>`. Admins issue codes in rolls, on the server.
-- **Add batch:** the server checks that the label exists, is blank and comes from this seller's roll. It then runs the automatic checks: seller approved, right product, in season, realistic amount, fresh in-app photo, photo place, and label belongs to the seller. If everything passes, the label activates and the batch goes live. Otherwise the batch is **held** off the map until an admin reviews it.
+- A label is a random code (`LR-` plus 6 characters, with no look-alike characters) and the QR only links to `/l/<code>`. The server makes every code: approved sellers make and print their own sets (20 per Letter sheet, at most 300 blank at a time, from Profile → Labels), and admins can make a set for any seller.
+- **Add batch:** the server checks that the label exists, is blank and belongs to this seller. It then runs the automatic checks: seller approved, right product, in season, realistic amount, fresh in-app photo, photo place, and label belongs to the seller. If everything passes, the label activates and the batch goes live. Otherwise the batch is **held** off the map until an admin reviews it.
 - **Label page:** every view looks the code up on the server and records a scan with only an approximate city and a hashed device id. Copy-detection rules flag codes that were never issued, blank labels, too many phones for the batch size, scans far from the sale, and scans long after the food should be gone.
 - To tune any threshold, edit `supabase/thresholds.sql` and run it again in the SQL editor.
 

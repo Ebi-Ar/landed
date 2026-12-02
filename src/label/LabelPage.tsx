@@ -198,7 +198,7 @@ function Problem({ data }: { data: LabelLookup }) {
         <div>
           <b>This label hasn’t been set up.</b>
           <br />
-          <span className="mono">{code}</span> is a real Local Root label, but no seller has linked it to any food yet. It may come from a lost or stolen roll. Don’t trust
+          <span className="mono">{code}</span> is a real Local Root label, but no seller has linked it to any food yet. It may be lost or stolen. Don’t trust
           it, and ask the seller for proof.
         </div>
       </div>

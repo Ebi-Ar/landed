@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { summarize } from './prices'
 import type {
-  Batch, Credential, DirectorySeller, IndexRow, Market, Order, Product, ProductSeason, SeasonPlan, SellerLocation,
+  Batch, Credential, DirectorySeller, IndexRow, LabelRoll, Market, Order, Product, ProductSeason, SeasonPlan, SellerLocation,
 } from './types'
 
 const LIVE_REFRESH = 30_000
@@ -112,6 +112,25 @@ export function useSellerBatches(sellerId: string | undefined) {
     queryKey: ['seller', 'batches', sellerId],
     queryFn: () =>
       rows<Batch[]>(supabase.from('batches').select('*').eq('seller_id', sellerId!).order('created_at', { ascending: false })),
+    enabled: Boolean(sellerId),
+  })
+}
+
+/** The seller's own label sets, newest first, with how many labels in each are still blank. */
+export function useLabelSets(sellerId: string | undefined) {
+  return useQuery({
+    queryKey: ['seller', 'labels', 'sets', sellerId],
+    queryFn: async () => {
+      const [r, l] = await Promise.all([
+        supabase.from('label_rolls').select('*').eq('seller_id', sellerId!).order('issued_at', { ascending: false }).limit(10),
+        supabase.from('labels').select('roll_id').eq('seller_id', sellerId!).eq('status', 'blank').is('batch_id', null),
+      ])
+      if (r.error) throw r.error
+      if (l.error) throw l.error
+      const blank: Record<string, number> = {}
+      for (const x of l.data as Array<{ roll_id: string }>) blank[x.roll_id] = (blank[x.roll_id] ?? 0) + 1
+      return (r.data as LabelRoll[]).map((x) => ({ ...x, blank: blank[x.id] ?? 0 }))
+    },
     enabled: Boolean(sellerId),
   })
 }

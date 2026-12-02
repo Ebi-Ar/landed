@@ -523,4 +523,61 @@ begin
   assert (select full_name from public.profiles where id = '10000000-0000-4000-8000-000000000004') = 'Local Root team', 'example admin renamed';
 end $$;
 
+-- ================================================================ sellers print their own labels
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  perform pg_temp.expect_error('select public.print_labels(1)', '%permission denied%');
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- a buyer, not a seller
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error('select public.print_labels(1)', '%once your seller account is approved%');
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000002');  -- Marc
+set role authenticated;
+do $$
+declare r jsonb; v_before int; v_blank int; v int;
+begin
+  perform pg_temp.expect_error('select public.request_label_roll()', '%Print your own%');
+  perform pg_temp.expect_error('select public.print_labels(0)', '%1 to 5 sheets%');
+  perform pg_temp.expect_error('select public.print_labels(6)', '%1 to 5 sheets%');
+
+  select count(*) into v_before from public.labels where status = 'blank' and batch_id is null;
+  r := public.print_labels(1);
+  assert (r ->> 'size')::int = 20, 'one sheet is 20 labels: ' || r::text;
+  assert (select note from public.label_rolls where id = (r ->> 'roll_id')::uuid) = 'Printed by the seller', 'set is marked as printed by the seller';
+  select count(*) into v from public.labels where roll_id = (r ->> 'roll_id')::uuid and status = 'blank' and code ~ '^LR-[ABCDEFGHJKMNPQRSTWXYZ2-9]{6}$';
+  assert v = 20, 'the set has 20 blank LR- labels, got ' || v;
+
+  -- Fill up to the limit of 300 blank labels, then one more sheet is refused.
+  select count(*) into v_blank from public.labels where status = 'blank' and batch_id is null;
+  assert v_blank = v_before + 20, 'blank count went up by 20';
+  while v_blank + 100 <= 300 loop
+    perform public.print_labels(5);
+    v_blank := v_blank + 100;
+  end loop;
+  if (300 - v_blank) / 20 > 0 then
+    perform public.print_labels((300 - v_blank) / 20);
+  end if;
+  select count(*) into v_blank from public.labels where status = 'blank' and batch_id is null;
+  assert v_blank between 281 and 300, 'filled close to the limit, got ' || v_blank;
+  perform pg_temp.expect_error('select public.print_labels(1)', '%can have up to 300 at a time%');
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000003');  -- Lise
+set role authenticated;
+do $$ begin
+  assert not exists (select 1 from public.label_rolls where note = 'Printed by the seller'), 'Lise can’t see Marc’s label sets';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.sellers where roll_requested_at is not null), 'no open roll requests';
+end $$;
+
 select 'security and flow checks passed' as result;

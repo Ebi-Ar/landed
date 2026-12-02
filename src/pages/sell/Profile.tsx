@@ -7,7 +7,7 @@ import { PinFields, type PinDraft } from '@/components/PinFields'
 import { Sheet } from '@/components/Sheet'
 import { Alert, Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { useBlankLabelCount, useCatalog, useCredentials, useMyPins, useSeasonPlans, useSellerProducts } from '@/lib/queries'
+import { useCatalog, useCredentials, useMyPins, useSeasonPlans, useSellerProducts } from '@/lib/queries'
 import { useUpdatePin } from '@/lib/seller'
 import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
@@ -16,6 +16,7 @@ import { initials, shortDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { CredentialType, PinType } from '@/lib/types'
 import { useTitle } from '@/lib/title'
+import { LabelSets } from './LabelSets'
 
 const CRED: Record<CredentialType, string> = {
   fishing_licence: 'Fishing licence',
@@ -24,7 +25,7 @@ const CRED: Record<CredentialType, string> = {
   aquaculture_lease: 'Aquaculture lease',
 }
 
-/** Pin settings, phone switch, credentials, season plan, products and label roll. */
+/** Pin settings, phone switch, credentials, season plan, products and labels. */
 export default function Profile() {
   useTitle('Seller profile')
   const auth = useAuth()
@@ -34,7 +35,6 @@ export default function Profile() {
   const creds = useCredentials(seller?.id)
   const plans = useSeasonPlans(seller?.id)
   const products = useSellerProducts(seller?.id)
-  const labels = useBlankLabelCount(seller?.id)
   const pin = useUpdatePin()
   const qc = useQueryClient()
   const toast = useToast()
@@ -74,16 +74,6 @@ export default function Profile() {
       auth.refreshMe()
       qc.invalidateQueries({ queryKey: ['seller', 'pins'] })
       qc.invalidateQueries({ queryKey: ['directory'] })
-    },
-  })
-  const orderRoll = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('request_label_roll')
-      if (error) throw error
-    },
-    onSuccess: () => {
-      auth.refreshMe()
-      toast('Roll requested. The Local Root team will mail it out.')
     },
   })
 
@@ -219,18 +209,7 @@ export default function Profile() {
         </Link>
       </div>
 
-      <div className="card">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2>Label roll</h2>
-            <span className="small">{labels.data ?? '–'} blank labels left · linked to your account</span>
-          </div>
-          <button className="btn sm alt" disabled={Boolean(seller.roll_requested_at) || orderRoll.isPending || seller.status !== 'approved'} onClick={() => orderRoll.mutate()}>
-            {seller.roll_requested_at ? `Requested ${shortDate(seller.roll_requested_at)}` : 'Order a roll'}
-          </button>
-        </div>
-        {orderRoll.error && <Alert tone="bad">{errorMessage(orderRoll.error)}</Alert>}
-      </div>
+      <LabelSets />
 
       <Link className="btn alt" to="/account">
         <Settings /> Account settings

@@ -1,17 +1,18 @@
 import { Alert } from './ui'
+import { mailto } from '@/lib/site'
 import type { SellerStatus } from '@/lib/types'
 
 export function PendingNote({ status }: { status: SellerStatus }) {
   if (status === 'suspended')
     return (
       <Alert tone="bad" title="Your seller account is paused">
-        The Landed team paused your listings. Contact us to sort it out.
+        The Landed team paused your listings. <a href={mailto('Paused seller account')}>Contact us</a> to sort it out.
       </Alert>
     )
   return (
     <Alert tone="info" title="Waiting for approval">
-      The Landed team checks your licence or farm registration before you can activate labels. In the prototype this is a button on the admin screen; in the pilot we
-      check real documents.
+      The Landed team is checking your licence or farm registration. You can set up your profile now; you’ll be able to activate labels and list batches as
+      soon as you’re approved.
     </Alert>
   )
 }

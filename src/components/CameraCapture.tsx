@@ -113,7 +113,7 @@ export function CameraCapture({ onCapture }: { onCapture: (p: CapturedPhoto) => 
           </div>
         )}
       </div>
-      <button type="button" className="btn buoy" disabled={state !== 'live'} onClick={shoot}>
+      <button type="button" className="btn" disabled={state !== 'live'} onClick={shoot}>
         <Camera /> Take photo
       </button>
       {import.meta.env.DEV && state === 'error' && (

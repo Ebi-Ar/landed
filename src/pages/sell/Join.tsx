@@ -257,10 +257,10 @@ export default function Join() {
         )}
 
         {submit.error && <Alert tone="bad">{errorMessage(submit.error)}</Alert>}
-        <button className="btn buoy" disabled={submit.isPending}>
+        <button className="btn" disabled={submit.isPending}>
           {submit.isPending ? 'Sending…' : 'Send for approval'}
         </button>
-        <p className="sample">Prototype: approval is a button on the admin screen. In the pilot we check real documents.</p>
+        <p className="small m-0 text-center">We check your documents before your first batch goes live. Your licence and registration numbers are only seen by you and the Landed team.</p>
       </form>
     </>
   )

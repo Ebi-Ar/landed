@@ -1,0 +1,90 @@
+import { Link } from 'react-router-dom'
+import { ProsePage } from '@/components/PublicLayout'
+import { mailto, SITE } from '@/lib/site'
+import { useTitle } from '@/lib/title'
+
+export default function Privacy() {
+  useTitle('Privacy policy')
+  return (
+    <ProsePage eyebrow="Legal" title="Privacy policy" intro={`Last updated ${SITE.legalUpdated}. This policy explains, in plain language, what Landed collects, why, and the choices you have.`}>
+      <h2>The short version</h2>
+      <ul>
+        <li>We collect only what we need to run orders, show sellers on the map and check labels.</li>
+        <li>We don’t sell your data, show ads or use tracking cookies.</li>
+        <li>Buyers pay sellers at pickup. Landed never sees or stores card details.</li>
+        <li>You can ask us to see, correct or delete your data at any time.</li>
+      </ul>
+
+      <h2>What we collect</h2>
+      <h3>Your account</h3>
+      <p>Your name, email address, password (stored only as a secure hash by our sign-in provider) and, if you choose, your phone number.</p>
+      <h3>If you sell</h3>
+      <p>
+        Your business name and description, what you sell, your season plan, the markets you attend, your fishing licence, boat, aquaculture lease or farm
+        registration numbers, and your location on the map. Licence and registration numbers are visible only to you and the Landed team. If you choose a pickup
+        spot, your exact farm or wharf location is never shown publicly. Your phone number is shown to buyers only if you turn on “Show my phone number”.
+      </p>
+      <h3>Batches and photos</h3>
+      <p>
+        Batch photos are taken in the app and re-encoded on your phone before upload, which removes the hidden location and camera data that photos normally
+        carry. We use the place the photo was taken to check it matches your location, then keep only the result of that check, never the coordinates.
+      </p>
+      <h3>Orders</h3>
+      <p>What you ordered, the amount, the pickup place and time, and the order status. Sellers see your first name and last initial.</p>
+      <h3>Label scans</h3>
+      <p>
+        When anyone opens a label page, we record the label code, the time, an approximate town, region and country worked out from the network connection, the
+        rounded distance from where the food was sold, and a scrambled (hashed) id for the device. We use this to spot copied labels. We never store your IP
+        address, your exact location or who you are.
+      </p>
+      <h3>On your device</h3>
+      <p>
+        Landed stores your sign-in session, the town you measure distances from, and a random device id used for label checks in your browser’s local storage.
+        If you choose “My location”, your phone’s location is used on your device to sort sellers by distance and is not sent to us.
+      </p>
+
+      <h2>How we use it</h2>
+      <ul>
+        <li>To run your account, show listings and handle orders between buyers and sellers.</li>
+        <li>To verify sellers and check batches and labels, so buyers can trust what they see.</li>
+        <li>To work out the Landed Price Index from sales and price reports, shown only as ranges, never tied to a person.</li>
+        <li>To send emails about your orders and your account.</li>
+        <li>To keep Landed secure, including limiting how often sign-ups, orders and label lookups can be made.</li>
+      </ul>
+
+      <h2>Who we share it with</h2>
+      <p>
+        We share information only as needed to run Landed: between the buyer and seller on an order, and with service providers that host and operate the
+        service for us, under agreements that protect your data. These are Supabase (database, sign-in and photo storage), Vercel (website hosting), Resend (order
+        emails), OpenFreeMap (map images) and Google Fonts (typefaces). Some of them store or process data outside Canada, including in the United States. We may
+        also disclose information if the law requires it.
+      </p>
+
+      <h2>How long we keep it</h2>
+      <p>
+        We keep your account information while your account is open. Orders and batch records are kept for as long as sellers may need them for their own
+        records and food safety rules. Label scan records contain no personal information and are kept to detect copied labels. When you delete your account, we
+        delete or anonymize your personal information unless the law requires us to keep it.
+      </p>
+
+      <h2>Your choices and rights</h2>
+      <p>
+        Under Canadian privacy law you can ask to see the personal information we hold about you, correct it, or withdraw your consent and have it deleted. You
+        can update your name and phone in <Link to="/account">Account settings</Link>. For anything else, email{' '}
+        <a href={mailto('Privacy request')}>{SITE.contactEmail}</a> and we’ll reply within 30 days. If you’re not satisfied with our answer, you can contact the
+        Office of the Privacy Commissioner of Canada.
+      </p>
+
+      <h2>Children</h2>
+      <p>Landed is not meant for children under 16, and we don’t knowingly collect their information.</p>
+
+      <h2>Changes</h2>
+      <p>If we change this policy, we’ll update the date at the top and, for important changes, tell you by email or in the app.</p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions about privacy: <a href={mailto('Privacy question')}>{SITE.contactEmail}</a>.
+      </p>
+    </ProsePage>
+  )
+}

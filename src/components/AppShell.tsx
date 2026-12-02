@@ -1,43 +1,52 @@
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import {
-  ChartLine, List, LogIn, Map as MapIcon, ShieldCheck, ShoppingBag, Sun, Tag, User, LayoutDashboard, type LucideIcon,
-} from 'lucide-react'
+import { ChartLine, CircleUser, LayoutDashboard, Plus, ScanLine, ShoppingBag, Store, Sun, User, type LucideIcon } from 'lucide-react'
+import { AccountMenu } from './AccountMenu'
 import { Logo } from './Logo'
+import { PreviewBanner } from './PreviewBanner'
+import { SiteFooter } from './SiteFooter'
 import { Loading } from './ui'
 import { useAuth } from '@/lib/auth'
 import { useBuyerOrders, useSellerOrders } from '@/lib/queries'
-import { initials } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
 interface Tab {
   to: string
+  /** Label in the laptop top bar. */
   label: string
+  /** Shorter label under the icon on phones. */
+  short?: string
   icon: LucideIcon
   badge?: number
   end?: boolean
+  /** Only in the phone tab bar (the laptop top bar has the account menu instead). */
+  phoneOnly?: boolean
+  primary?: boolean
 }
 
 function useTabs(selling: boolean): Tab[] {
   const { userId, seller } = useAuth()
+  const { pathname, search } = useLocation()
   const buyerOrders = useBuyerOrders(selling ? null : userId)
   const sellerOrders = useSellerOrders(selling ? seller?.id : undefined)
   if (!selling) {
     const ready = (buyerOrders.data ?? []).filter((o) => o.status === 'ready').length
     return [
-      { to: '/map', label: 'Map', icon: MapIcon },
-      { to: '/fresh', label: 'Fresh', icon: List },
+      { to: '/shop', label: 'Shop', icon: Store },
       { to: '/prices', label: 'Prices', icon: ChartLine },
-      { to: '/verify', label: 'Verify', icon: ShieldCheck },
+      { to: '/verify', label: 'Check a label', short: 'Scan', icon: ScanLine },
       { to: '/orders', label: 'Orders', icon: ShoppingBag, badge: ready },
+      userId
+        ? { to: '/account', label: 'Account', icon: CircleUser, phoneOnly: true }
+        : { to: `/signin?next=${encodeURIComponent(pathname + search)}`, label: 'Sign in', icon: CircleUser, phoneOnly: true },
     ]
   }
   const fresh = (sellerOrders.data ?? []).filter((o) => o.status === 'ordered').length
   return [
     { to: '/sell', label: 'Today', icon: Sun, end: true },
-    { to: '/sell/prices', label: 'Prices', icon: ChartLine },
-    { to: '/sell/add', label: 'Add batch', icon: Tag },
     { to: '/sell/orders', label: 'Orders', icon: ShoppingBag, badge: fresh },
+    { to: '/sell/add', label: 'Add batch', short: 'Add', icon: Plus, primary: true },
+    { to: '/sell/prices', label: 'Prices', icon: ChartLine },
     { to: '/sell/profile', label: 'Profile', icon: User },
   ]
 }
@@ -56,8 +65,8 @@ function ModeSwitch({ selling }: { selling: boolean }) {
             key={m}
             type="button"
             aria-pressed={on}
-            onClick={() => !on && navigate(m === 'Selling' ? '/sell' : '/map')}
-            className={cn('rounded-full px-[11px] py-[6px] text-[12.5px] font-semibold', on ? 'bg-ink text-surface' : 'text-muted')}
+            onClick={() => !on && navigate(m === 'Selling' ? '/sell' : '/shop')}
+            className={cn('rounded-full px-3 py-[5px] text-[13.5px] font-semibold', on ? 'bg-ink text-surface' : 'text-muted hover:text-ink')}
           >
             {m}
           </button>
@@ -67,110 +76,137 @@ function ModeSwitch({ selling }: { selling: boolean }) {
   )
 }
 
-function AccountButton() {
-  const { userId, profile, ready } = useAuth()
-  const { pathname } = useLocation()
-  if (!ready) return <span className="size-8" />
-  if (!userId)
-    return (
-      <Link to={`/signin?next=${encodeURIComponent(pathname)}`} className="btn sm alt">
-        <LogIn /> Sign in
-      </Link>
-    )
+function Count({ n, phone }: { n?: number; phone?: boolean }) {
+  if (!n) return null
   return (
-    <Link to="/account" aria-label="Your account" className="grid size-8 place-items-center rounded-full bg-tide-soft font-display text-[12px] font-bold text-tide">
-      {initials(profile?.full_name || 'You')}
-    </Link>
+    <span
+      className={cn(
+        'min-w-[18px] rounded-full bg-kelp px-1 text-center text-[11px] leading-[18px] font-bold text-on-accent',
+        phone && 'absolute top-0 left-[calc(50%+7px)]',
+      )}
+      aria-label={`${n} new`}
+    >
+      {n}
+    </span>
   )
 }
 
-function TabLink({ tab, compact }: { tab: Tab; compact?: boolean }) {
-  const Icon = tab.icon
+function TopLink({ tab }: { tab: Tab }) {
   return (
     <NavLink
       to={tab.to}
       end={tab.end}
       className={({ isActive }) =>
         cn(
-          compact
-            ? 'relative flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold'
-            : 'relative flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] font-semibold',
-          isActive ? (compact ? 'text-tide' : 'bg-tide-soft text-tide') : compact ? 'text-muted' : 'text-muted hover:bg-surface-2 hover:text-ink',
+          'relative flex h-16 items-center gap-2 px-3 text-[15px] font-semibold no-underline',
+          'after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t after:bg-kelp after:opacity-0',
+          isActive ? 'text-ink after:opacity-100' : 'text-muted hover:text-ink',
         )
       }
     >
-      <Icon className={compact ? 'size-[22px]' : 'size-[19px]'} strokeWidth={1.8} />
-      <span>{tab.label}</span>
-      {tab.badge ? (
-        <span
-          className={cn(
-            'min-w-4 rounded-full bg-buoy px-1 text-center text-[10px] leading-4 font-bold text-white',
-            compact ? 'absolute top-[3px] left-[calc(50%+6px)]' : 'ml-auto',
-          )}
-        >
-          {tab.badge}
+      {tab.primary && <tab.icon className="size-4" strokeWidth={2.2} />}
+      {tab.label}
+      <Count n={tab.badge} />
+    </NavLink>
+  )
+}
+
+function PhoneTab({ tab }: { tab: Tab }) {
+  const Icon = tab.icon
+  if (tab.primary)
+    return (
+      <NavLink to={tab.to} end={tab.end} className="flex flex-col items-center gap-0.5 pt-0.5 text-[11.5px] font-semibold text-ink no-underline" aria-label={tab.label}>
+        <span className="grid size-9 place-items-center rounded-full bg-kelp text-on-accent shadow-card">
+          <Icon className="size-5" strokeWidth={2.4} />
         </span>
-      ) : null}
+        {tab.short ?? tab.label}
+      </NavLink>
+    )
+  return (
+    <NavLink
+      to={tab.to}
+      end={tab.end}
+      className={({ isActive }) =>
+        cn('relative flex flex-col items-center gap-1 py-1.5 text-[11.5px] font-semibold no-underline', isActive ? 'text-kelp' : 'text-muted')
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <Icon className="size-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
+          <span>{tab.short ?? tab.label}</span>
+          <Count n={tab.badge} phone />
+        </>
+      )}
     </NavLink>
   )
 }
 
 export function AppShell() {
   const { pathname } = useLocation()
-  const selling = pathname.startsWith('/sell')
+  const selling = pathname.startsWith('/sell') && pathname !== '/sell/join'
   const tabs = useTabs(selling)
-  const { isAdmin } = useAuth()
-  const wide = pathname === '/map' || pathname === '/prices' || pathname.startsWith('/admin')
+  const { isAdmin, isSeller } = useAuth()
+  const full = pathname === '/shop'
+  const wide = pathname === '/prices' || pathname === '/sell/prices' || pathname.startsWith('/admin')
 
   return (
-    <div className="min-h-dvh">
-      {/* Sidebar on laptops */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col gap-4 border-r border-line bg-surface p-4 lg:flex">
-        <Link to="/" className="px-2 pt-1">
-          <Logo />
-        </Link>
-        <ModeSwitch selling={selling} />
-        <nav className="flex flex-col gap-1" aria-label={selling ? 'Selling' : 'Buying'}>
-          {tabs.map((t) => (
-            <TabLink key={t.to} tab={t} />
-          ))}
-          {isAdmin && <TabLink tab={{ to: '/admin', label: 'Admin', icon: LayoutDashboard }} />}
-        </nav>
-        <div className="mt-auto flex items-center justify-between gap-2 px-1">
-          <AccountButton />
-          <span className="small">Sample data until the pilot</span>
-        </div>
-      </aside>
-
-      <div className="lg:pl-[240px]">
-        {/* Header on phones */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-surface px-[14px] pt-[calc(10px+env(safe-area-inset-top))] pb-[10px] lg:hidden">
-          <Link to="/" aria-label="Landed home">
+    <div className="flex min-h-dvh flex-col">
+      <PreviewBanner />
+      <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-6 px-4 lg:h-16 lg:px-6">
+          <Link to="/" aria-label="Landed home" className="flex-none">
             <Logo />
           </Link>
-          <div className="flex items-center gap-2">
+          <nav className="hidden items-center lg:flex" aria-label={selling ? 'Selling' : 'Buying'}>
+            {tabs
+              .filter((t) => !t.phoneOnly)
+              .map((t) => (
+                <TopLink key={t.to} tab={t} />
+              ))}
+            {isAdmin && !selling && <TopLink tab={{ to: '/admin', label: 'Admin', icon: LayoutDashboard }} />}
+          </nav>
+          <div className="ml-auto flex items-center gap-2.5">
             <ModeSwitch selling={selling} />
-            <AccountButton />
-          </div>
-        </header>
-
-        <main className={cn('mx-auto flex w-full flex-col gap-3 px-[14px] pt-[14px] pb-[110px] lg:px-8 lg:pt-8 lg:pb-12', wide ? 'max-w-[1100px]' : 'max-w-[680px]')}>
-          <Suspense fallback={<Loading />}>
-            <div key={pathname} className="rise flex flex-col gap-3">
-              <Outlet />
+            {!isSeller && !selling && (
+              <Link to="/sell/join" className="btn sm ghost hidden lg:inline-flex">
+                Sell on Landed
+              </Link>
+            )}
+            {/* Phones get Account as a tab when buying; sellers keep the menu up here. */}
+            <div className={cn(!selling && 'hidden lg:block')}>
+              <AccountMenu />
             </div>
-          </Suspense>
-        </main>
-      </div>
+          </div>
+        </div>
+      </header>
+
+      <main
+        className={cn(
+          'flex w-full flex-1 flex-col',
+          full ? 'pb-[76px] lg:pb-0' : 'mx-auto gap-4 px-4 pt-5 pb-[100px] lg:px-6 lg:pt-10 lg:pb-6',
+          !full && (wide ? 'max-w-[1200px]' : 'max-w-[760px]'),
+        )}
+      >
+        <Suspense fallback={<Loading />}>
+          <div key={pathname} className={cn('rise flex flex-col', full ? 'flex-1' : 'gap-4')}>
+            <Outlet />
+          </div>
+        </Suspense>
+      </main>
+      {!full && (
+        <div className="hidden lg:block">
+          <SiteFooter compact />
+        </div>
+      )}
 
       {/* Bottom tabs on phones */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface px-1 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom))] lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface/95 px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
         aria-label={selling ? 'Selling' : 'Buying'}
       >
         {tabs.map((t) => (
-          <TabLink key={t.to} tab={t} compact />
+          <PhoneTab key={t.label} tab={t} />
         ))}
       </nav>
     </div>

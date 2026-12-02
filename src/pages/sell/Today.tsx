@@ -11,9 +11,11 @@ import { useBlankLabelCount, useCatalog, usePriceIndex, useSellerBatches, useSel
 import { useUpdatePin } from '@/lib/seller'
 import { useToast } from '@/lib/toast'
 import { firstName, hereNowText, money, pinKind } from '@/lib/format'
+import { useTitle } from '@/lib/title'
 
 /** Seller "Today": Available now switch, stats, fair price card, live batches. */
 export default function Today() {
+  useTitle('Today')
   const { seller, location, isApprovedSeller } = useAuth()
   const cat = useCatalog()
   const { summary } = usePriceIndex()
@@ -67,7 +69,7 @@ export default function Today() {
       <div className="grid grid-cols-3 gap-2">
         <Link to="/sell/orders" className="card gap-0.5! p-2.5! text-inherit no-underline">
           <span className="small">New orders</span>
-          <span className="stat text-[22px]!" style={{ color: newOrders ? 'var(--buoy)' : undefined }}>
+          <span className="stat text-[22px]!" style={{ color: newOrders ? 'var(--kelp)' : undefined }}>
             {newOrders}
           </span>
         </Link>
@@ -121,7 +123,7 @@ export default function Today() {
       )}
 
       {isApprovedSeller && (
-        <Link to="/sell/add" className="btn buoy">
+        <Link to="/sell/add" className="btn">
           <Tag /> Add a batch
         </Link>
       )}

@@ -16,6 +16,7 @@ import { errorMessage, PHOTO_BUCKET, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
 import { money, pinKind, pinWord, qtyText, unitPlural } from '@/lib/format'
 import type { CheckResult } from '@/lib/types'
+import { useTitle } from '@/lib/title'
 
 type Step = 'scan' | 'form' | 'checking' | 'done' | 'held'
 
@@ -39,6 +40,7 @@ function BlankLabelArt() {
 }
 
 export default function AddBatch() {
+  useTitle('Add a batch')
   const { seller, location, isApprovedSeller } = useAuth()
   const cat = useCatalog()
   const { summary } = usePriceIndex()
@@ -77,7 +79,7 @@ export default function AddBatch() {
     ...(me?.market_ids ?? []).map((m) => ({ k: 'market:' + m, t: cat.marketById[m]?.name ?? m, d: `Market · ${cat.marketById[m]?.days_text ?? ''}` })),
   ]
 
-  // Reveal the server's check results one at a time, like the mockup.
+  // Reveal the server's check results one at a time.
   useEffect(() => {
     if (step !== 'checking' || !result) return
     if (revealed >= result.checks.length) {
@@ -222,7 +224,7 @@ export default function AddBatch() {
           <span className="small">One roll works for lobster, carrots, apples or anything else you’re approved to sell.</span>
         </div>
         {error && <Alert tone="bad">{error}</Alert>}
-        <button className="btn buoy" disabled={busy || labels.data === 0} onClick={() => setScanFor('first')}>
+        <button className="btn" disabled={busy || labels.data === 0} onClick={() => setScanFor('first')}>
           <ScanLine /> Scan a blank label
         </button>
         <form
@@ -346,7 +348,7 @@ export default function AddBatch() {
               )}
             </div>
             {error && <Alert tone="bad">{error}</Alert>}
-            <button className="btn buoy" disabled={busy} onClick={goLive}>
+            <button className="btn" disabled={busy} onClick={goLive}>
               {busy ? 'Uploading…' : 'Check and go live'}
             </button>
           </>
@@ -447,7 +449,7 @@ export default function AddBatch() {
             <Link className="btn alt" to={`/l/${result.code}`}>
               Preview label page
             </Link>
-            <button className="btn alt" onClick={() => navigate(`/map?pin=${seller.id}&focus=${seller.id}`)}>
+            <button className="btn alt" onClick={() => navigate(`/shop?view=map&pin=${seller.id}&focus=${seller.id}`)}>
               See it on the map
             </button>
           </div>

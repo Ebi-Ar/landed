@@ -20,10 +20,10 @@ export default function Orders() {
       <>
         <PageTitle title="Your orders" sub="Nothing ordered yet." />
         <div className="card">
-          <p className="sub m-0!">Find something on the map or in Fresh. Your pickup orders show up here, with updates from the seller.</p>
+          <p className="sub m-0!">Find something in Shop. Your pickup orders show up here, with live updates from the seller.</p>
         </div>
-        <Link className="btn" to="/map">
-          Open the map
+        <Link className="btn" to="/shop">
+          Start shopping
         </Link>
       </>
     )

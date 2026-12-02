@@ -214,12 +214,15 @@ export default function SellerMap({
   selectedId,
   focusId,
   onSelect,
+  className = 'h-[min(62dvh,560px)]',
 }: {
   pins: MapPin[]
   you: LatLng
   selectedId: string | null
   focusId?: string | null
   onSelect: (id: string) => void
+  /** Height of the map. */
+  className?: string
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
@@ -360,15 +363,18 @@ export default function SellerMap({
 
   if (failed)
     return (
-      <div className="grid h-[min(62dvh,560px)] w-full place-items-center bg-surface-2 p-6 text-center text-[13.5px] text-muted">
-        This device can’t show the map. The sellers are still listed in Fresh.
+      <div className={`grid w-full place-items-center bg-surface-2 p-6 text-center text-[14px] text-muted ${className}`}>
+        This device can’t show the map. Switch to the list to see everything for sale.
       </div>
     )
 
   return (
-    <div className="relative h-[min(62dvh,560px)] w-full">
-      {/* MapLibre's stylesheet makes this position: relative, so size it with h-full rather than inset-0. */}
-      <div ref={box} className="h-full w-full" />
+    <div className={`relative w-full ${className}`}>
+      {/* MapLibre's stylesheet makes the map element position: relative, so it fills an absolute box
+          (which gets a definite height even when the parent is only sized by flex). */}
+      <div className="absolute inset-0">
+        <div ref={box} className="h-full w-full" />
+      </div>
       {bare && (
         <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full border border-line bg-surface px-3 py-1 text-[12px] text-muted">
           Couldn’t load the map. Check your connection.

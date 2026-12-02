@@ -48,7 +48,7 @@ export function PinSheet({ id, onPick }: { id: string; onPick: (id: string) => v
     const sellers = cat.sellers.filter((s) => s.market_ids.includes(m.id))
     return (
       <>
-        <span className="badge plum">
+        <span className="badge market">
           <Store /> Market
         </span>
         <div>

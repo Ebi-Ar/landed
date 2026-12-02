@@ -1,20 +1,21 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, Lock, LogOut } from 'lucide-react'
+import { BadgeCheck, LogOut, Settings } from 'lucide-react'
 import { PendingNote } from '@/components/PendingNote'
 import { PinFields, type PinDraft } from '@/components/PinFields'
 import { Sheet } from '@/components/Sheet'
 import { Alert, Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { LOCKED } from '@/lib/modules'
 import { useBlankLabelCount, useCatalog, useCredentials, useMyPins, useSeasonPlans, useSellerProducts } from '@/lib/queries'
 import { useUpdatePin } from '@/lib/seller'
 import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
+import { mailto } from '@/lib/site'
 import { initials, shortDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { CredentialType, PinType } from '@/lib/types'
+import { useTitle } from '@/lib/title'
 
 const CRED: Record<CredentialType, string> = {
   fishing_licence: 'Fishing licence',
@@ -25,6 +26,7 @@ const CRED: Record<CredentialType, string> = {
 
 /** Pin settings, phone switch, credentials, season plan, products and label roll. */
 export default function Profile() {
+  useTitle('Seller profile')
   const auth = useAuth()
   const { seller, location } = auth
   const cat = useCatalog()
@@ -212,9 +214,9 @@ export default function Profile() {
             </dl>
           </>
         )}
-        <button className="btn alt sm w-fit!" onClick={() => toast('New products are checked by the Landed team before you can list them. Email us for now.')}>
-          Add a product
-        </button>
+        <a className="btn alt sm w-fit!" href={mailto('Add a product')}>
+          Ask to add a product
+        </a>
       </div>
 
       <div className="card">
@@ -230,21 +232,9 @@ export default function Profile() {
         {orderRoll.error && <Alert tone="bad">{errorMessage(orderRoll.error)}</Alert>}
       </div>
 
-      <h2>Coming soon</h2>
-      <div className="flex flex-col gap-2.5">
-        {LOCKED.map((m) => (
-          <Link key={m.key} to={`/soon/${m.key}`} className="lock">
-            <div className="ic">
-              <Lock />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="name">{m.title}</span>
-              <span className="small">{m.description.split('. ')[0]}.</span>
-            </div>
-            <span className="badge soon">Soon</span>
-          </Link>
-        ))}
-      </div>
+      <Link className="btn alt" to="/account">
+        <Settings /> Account settings
+      </Link>
       <button
         className="btn alt"
         onClick={async () => {

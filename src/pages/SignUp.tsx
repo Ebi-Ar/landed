@@ -26,7 +26,7 @@ export default function SignUp() {
     try {
       const { needsConfirm } = await signUp(email, password, name, phone)
       if (needsConfirm) setSent(true)
-      else navigate(role === 'sell' ? '/sell/join' : params.get('next') || '/map', { replace: true })
+      else navigate(role === 'sell' ? '/sell/join' : params.get('next') || '/shop', { replace: true })
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -36,11 +36,13 @@ export default function SignUp() {
 
   if (sent)
     return (
-      <AuthFrame>
-        <h1>Check your email</h1>
-        <p className="sub">
-          We sent a link to <b>{email}</b>. Open it on this phone to finish signing up{role === 'sell' ? ', then set up your seller account' : ''}.
-        </p>
+      <AuthFrame title="Check your email">
+        <div>
+          <h1>Check your email</h1>
+          <p className="sub">
+            We sent a link to <b className="text-ink">{email}</b>. Open it on this device to finish signing up{role === 'sell' ? ', then set up your seller account' : ''}.
+          </p>
+        </div>
         <Link className="btn alt" to="/signin">
           Back to sign in
         </Link>
@@ -48,13 +50,13 @@ export default function SignUp() {
     )
 
   return (
-    <AuthFrame>
+    <AuthFrame title="Create your account">
       <div>
         <h1>Create your account</h1>
-        <p className="sub">One account for buying and selling.</p>
+        <p className="sub">One account for buying and selling. It takes a minute.</p>
       </div>
       <form
-        className="card"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
@@ -68,7 +70,7 @@ export default function SignUp() {
             ] as const
           ).map(([k, l, Icon]) => (
             <button key={k} type="button" role="radio" aria-checked={role === k} onClick={() => setRole(k)} className={cn('pick')} aria-pressed={role === k}>
-              <Icon className="text-tide" />
+              <Icon className="text-kelp" />
               {l}
             </button>
           ))}
@@ -94,15 +96,12 @@ export default function SignUp() {
           {busy ? 'Creating…' : role === 'sell' ? 'Continue to seller setup' : 'Create account'}
         </button>
         <p className="small m-0">
-          Landed stores your name, email and phone to run orders. Sellers’ licence details are seen only by them and the Landed team. Prototype: sample data until the
-          pilot.
+          By creating an account you agree to the <Link to="/terms">Terms of use</Link> and <Link to="/privacy">Privacy policy</Link>. We use your name, email and
+          phone only to run your orders.
         </p>
       </form>
-      <p className="small text-center">
-        Already have an account?{' '}
-        <Link className="link text-[12.5px]!" to="/signin">
-          Sign in
-        </Link>
+      <p className="m-0 text-center text-[15px] text-muted">
+        Already have an account? <Link to="/signin">Sign in</Link>
       </p>
     </AuthFrame>
   )

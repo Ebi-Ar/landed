@@ -1,4 +1,4 @@
-/** Tiny 30-day trend line (from the mockup). Decorative: the numbers are next to it. */
+/** Tiny 30-day trend line. Decorative: the numbers are next to it. */
 export function Sparkline({ values, className = 'h-[52px] w-full' }: { values: number[]; className?: string }) {
   if (values.length < 2) return null
   const w = 300

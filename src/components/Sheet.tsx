@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 
 /**
  * Bottom sheet on phones, centred dialog on laptops. Closes on Escape, the
@@ -33,13 +34,15 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className="flex max-h-[86dvh] w-full max-w-[560px] flex-col gap-3 overflow-y-auto rounded-t-[22px] bg-surface px-4 pt-[18px] pb-[calc(18px+env(safe-area-inset-bottom))] outline-none lg:rounded-[22px]"
+        className="flex max-h-[86dvh] w-full max-w-[560px] flex-col gap-3 overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-[18px] shadow-pop pb-[calc(18px+env(safe-area-inset-bottom))] outline-none lg:rounded-[22px]"
       >
         <div className="grab lg:hidden" />
+        <div className="sticky top-0 z-10 -mb-12 flex justify-end">
+          <button type="button" aria-label="Close" onClick={onClose} className="grid size-9 place-items-center rounded-full border border-line bg-surface text-ink shadow-card hover:bg-surface-2">
+            <X className="size-[18px]" />
+          </button>
+        </div>
         {children}
-        <button className="btn alt" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>,
     document.body,

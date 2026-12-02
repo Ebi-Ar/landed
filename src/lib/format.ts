@@ -95,9 +95,9 @@ export const visitNote = (k: PinKind) =>
     ? 'The seller meets buyers here. This isn’t their home.'
     : 'This is the real location. You can drive in, but call first in case nobody is there.'
 export const pinColor = (k: PinKind) =>
-  k === 'farm' ? 'var(--kelp)' : k === 'wharf' ? 'var(--tide)' : k === 'market' ? 'var(--plum)' : 'var(--buoy)'
+  k === 'farm' ? 'var(--kelp)' : k === 'wharf' ? 'var(--tide)' : k === 'market' ? 'var(--market)' : 'var(--slate)'
 export const pinSoft = (k: PinKind) =>
-  k === 'farm' ? 'var(--kelp-soft)' : k === 'wharf' ? 'var(--tide-soft)' : k === 'market' ? 'var(--plum-soft)' : 'var(--buoy-soft)'
+  k === 'farm' ? 'var(--kelp-soft)' : k === 'wharf' ? 'var(--tide-soft)' : k === 'market' ? 'var(--market-soft)' : 'var(--slate-soft)'
 
 export const kindWord = (k: SellerKind) => (k === 'fisher' ? 'fisher' : k === 'farmer' ? 'farmer' : 'fisher and farmer')
 export const isLandSeller = (k: SellerKind) => k === 'farmer'

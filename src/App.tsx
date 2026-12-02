@@ -8,15 +8,21 @@ import { isConfigured } from './lib/supabase'
 const Landing = lazy(() => import('./pages/Landing'))
 const SignIn = lazy(() => import('./pages/SignIn'))
 const SignUp = lazy(() => import('./pages/SignUp'))
-const MapPage = lazy(() => import('./pages/MapPage'))
-const Fresh = lazy(() => import('./pages/Fresh'))
+const Shop = lazy(() => import('./pages/Shop'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const Sellers = lazy(() => import('./pages/site/Sellers'))
+const Try = lazy(() => import('./pages/site/Try'))
+const About = lazy(() => import('./pages/site/About'))
+const Contact = lazy(() => import('./pages/site/Contact'))
+const Privacy = lazy(() => import('./pages/site/Privacy'))
+const Terms = lazy(() => import('./pages/site/Terms'))
 const Prices = lazy(() => import('./pages/Prices'))
 const PriceDetail = lazy(() => import('./pages/PriceDetail'))
 const BatchPage = lazy(() => import('./pages/BatchPage'))
 const Orders = lazy(() => import('./pages/Orders'))
 const Verify = lazy(() => import('./pages/Verify'))
 const LabelRoute = lazy(() => import('./label/LabelRoute'))
-const Soon = lazy(() => import('./pages/Soon'))
 const Account = lazy(() => import('./pages/Account'))
 const Today = lazy(() => import('./pages/sell/Today'))
 const AddBatch = lazy(() => import('./pages/sell/AddBatch'))
@@ -30,18 +36,36 @@ const NotFound = lazy(() => import('./pages/NotFound'))
 const NotConnected = lazy(() => import('./pages/NotConnected'))
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash])
   return null
+}
+
+/** A password reset link can land on any page; take the person to choose a new password. */
+function RecoveryRedirect() {
+  const { recovering } = useAuth()
+  const { pathname } = useLocation()
+  if (recovering && pathname !== '/reset-password') return <Navigate to="/reset-password" replace />
+  return null
+}
+
+/** Old addresses (shared links, home-screen icons) open the matching Shop view. */
+function Moved({ view }: { view?: 'map' }) {
+  const { search } = useLocation()
+  const p = new URLSearchParams(search)
+  if (view) p.set('view', view)
+  const qs = p.toString()
+  return <Navigate to={`/shop${qs ? `?${qs}` : ''}`} replace />
 }
 
 /** Where the home-screen app opens (manifest start_url): sellers on Today, everyone else on the map. */
 function Start() {
   const { ready, seller, meLoading } = useAuth()
   if (!ready || meLoading) return <Loading />
-  return <Navigate to={seller ? '/sell' : '/map'} replace />
+  return <Navigate to={seller ? '/sell' : '/shop?view=map'} replace />
 }
 
 /** Signed-in only. Sends people to sign in and back. */
@@ -81,23 +105,33 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <RecoveryRedirect />
       <Suspense fallback={<div className="mx-auto max-w-[680px] p-4"><Loading /></div>}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/start" element={<Start />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/sellers" element={<Sellers />} />
+          <Route path="/try" element={<Try />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/map" element={<Moved view="map" />} />
+          <Route path="/fresh" element={<Moved />} />
+          <Route path="/soon/*" element={<Navigate to="/about" replace />} />
           <Route path="/l/:code" element={<LabelRoute />} />
           <Route path="/admin/rolls/:rollId/print" element={<RequireAdmin><PrintRoll /></RequireAdmin>} />
           <Route element={<AppShell />}>
-            <Route path="/map" element={<MapPage />} />
-            <Route path="/fresh" element={<Fresh />} />
+            <Route path="/shop" element={<Shop />} />
             <Route path="/prices" element={<Prices />} />
             <Route path="/prices/:product" element={<PriceDetail />} />
             <Route path="/b/:batchId" element={<BatchPage />} />
             <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
             <Route path="/verify" element={<Verify />} />
-            <Route path="/soon/:module" element={<Soon />} />
             <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
             <Route path="/sell" element={<RequireSeller><Today /></RequireSeller>} />
             <Route path="/sell/add" element={<RequireSeller><AddBatch /></RequireSeller>} />

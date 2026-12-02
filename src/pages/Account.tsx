@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { LayoutDashboard, LogOut, Store } from 'lucide-react'
+import { ChevronRight, FileText, Info, LayoutDashboard, LifeBuoy, LogOut, Shield, ShoppingBag, Store } from 'lucide-react'
 import { Alert, PageTitle } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { errorMessage, supabase } from '@/lib/supabase'
@@ -29,7 +29,7 @@ export default function Account() {
   })
   return (
     <>
-      <PageTitle title="Your account" sub={auth.email ?? ''} />
+      <PageTitle title="Your account" docTitle="Account" sub={auth.email ?? ''} />
       <form
         className="card"
         onSubmit={(e) => {
@@ -51,20 +51,26 @@ export default function Account() {
           Save
         </button>
       </form>
-      {auth.isSeller ? (
-        <Link className="btn alt" to="/sell">
-          <Store /> Go to Selling
-        </Link>
-      ) : (
-        <Link className="btn alt" to="/sell/join">
-          <Store /> Sell on Landed
-        </Link>
-      )}
-      {auth.isAdmin && (
-        <Link className="btn alt" to="/admin">
-          <LayoutDashboard /> Admin
-        </Link>
-      )}
+      <nav aria-label="More" className="card gap-0! p-1.5!">
+        {[
+          ...(auth.isSeller ? [['Seller dashboard', '/sell', Store]] : [['Sell on Landed', '/sell/join', Store]]),
+          ['Your orders', '/orders', ShoppingBag],
+          ...(auth.isAdmin ? [['Admin', '/admin', LayoutDashboard]] : []),
+          ['Help and contact', '/contact', LifeBuoy],
+          ['About Landed', '/about', Info],
+          ['Privacy policy', '/privacy', Shield],
+          ['Terms of use', '/terms', FileText],
+        ].map(([label, to, Icon]) => {
+          const I = Icon as typeof Store
+          return (
+            <Link key={to as string} to={to as string} className="flex items-center gap-3 rounded-lg px-3 py-3 text-[16px] text-ink no-underline hover:bg-surface-2">
+              <I className="size-[18px] text-muted" />
+              <span className="flex-1">{label as string}</span>
+              <ChevronRight className="size-4 text-muted" />
+            </Link>
+          )
+        })}
+      </nav>
       <button
         className="btn alt"
         onClick={async () => {

@@ -2,16 +2,19 @@ import { lazy, Suspense } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ChangeText } from '@/components/FairBadge'
 import { ProductTile } from '@/components/ProductIcon'
-import { Alert, BackLink, ErrorNote, Loading, SampleNote } from '@/components/ui'
-import { useLiveBatches, usePriceIndex } from '@/lib/queries'
+import { Alert, BackLink, ErrorNote, Loading } from '@/components/ui'
+import { useCatalog, useLiveBatches, usePriceIndex } from '@/lib/queries'
 import { FAIR_NOTE } from '@/lib/prices'
 import { money } from '@/lib/format'
+import { useTitle } from '@/lib/title'
 
 const PriceChart = lazy(() => import('@/components/PriceChart'))
 
 /** One product's fair range, 30-day chart and data strength. */
 export default function PriceDetail() {
   const { product = '' } = useParams()
+  const { productBySlug } = useCatalog()
+  useTitle(productBySlug[product] ? `${productBySlug[product].name} prices` : 'Prices')
   const { pathname } = useLocation()
   const seller = pathname.startsWith('/sell')
   const { summary, isLoading, error } = usePriceIndex()
@@ -75,11 +78,11 @@ export default function PriceDetail() {
         </dl>
       </div>
       {!seller && (
-        <Link className="btn" to={`/fresh?q=${encodeURIComponent(p.short_name)}`}>
+        <Link className="btn" to={`/shop?q=${encodeURIComponent(p.short_name)}`}>
           {n ? `See ${p.short_name.toLowerCase()} for sale near you (${n})` : `Nothing for sale right now. See what’s fresh`}
         </Link>
       )}
-      <SampleNote>{FAIR_NOTE} · Sample data</SampleNote>
+      <p className="small m-0">{FAIR_NOTE}</p>
     </>
   )
 }

@@ -26,6 +26,11 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string, fullName: string, phone: string) => Promise<{ needsConfirm: boolean }>
   signOut: () => Promise<void>
+  /** Emails a link that opens /reset-password signed in. */
+  requestPasswordReset: (email: string) => Promise<void>
+  updatePassword: (password: string) => Promise<void>
+  /** True after someone opens a password reset link, until they set a new password. */
+  recovering: boolean
 }
 
 const Ctx = createContext<AuthState | null>(null)
@@ -50,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(!isConfigured)
+  const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
     if (!isConfigured) return
@@ -57,9 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       setReady(true)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
       setReady(true)
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -106,6 +113,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error
         return { needsConfirm: !data.session }
       },
+      async requestPasswordReset(email) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/reset-password' })
+        if (error) throw error
+      },
+      async updatePassword(password) {
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) throw error
+        setRecovering(false)
+      },
+      recovering,
       async signOut() {
         await supabase.auth.signOut()
         qc.removeQueries({ queryKey: ['me'] })
@@ -114,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         qc.removeQueries({ queryKey: ['admin'] })
       },
     }
-  }, [ready, session, userId, me, qc])
+  }, [ready, session, userId, me, qc, recovering])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

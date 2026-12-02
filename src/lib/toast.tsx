@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 
 const Ctx = createContext<(text: string) => void>(() => {})
 
-/** Small status message above the tab bar, like the mockup's toasts. */
+/** Small status message above the tab bar. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [text, setText] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)

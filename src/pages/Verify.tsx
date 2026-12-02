@@ -6,12 +6,10 @@ import { Sheet } from '@/components/Sheet'
 import { PageTitle } from '@/components/ui'
 import { normalizeCode } from '@/lib/labels'
 import { useToast } from '@/lib/toast'
+import { SAMPLE_LABELS } from '@/lib/demo'
 
-const SAMPLES = [
-  { code: 'LD-8F3K2Q', text: 'A real label on today’s lobster', tone: 'kelp', Icon: ShieldCheck },
-  { code: 'LD-0X4K8L', text: 'A real label that someone copied', tone: 'warn', Icon: AlertTriangle },
-  { code: 'LD-QQ7Z2W', text: 'A fake, homemade label', tone: 'bad', Icon: CircleX },
-] as const
+const ICON = { kelp: ShieldCheck, warn: AlertTriangle, bad: CircleX }
+const SAMPLES = SAMPLE_LABELS.map((l) => ({ ...l, Icon: ICON[l.tone] }))
 
 export default function Verify() {
   const [code, setCode] = useState('')
@@ -25,7 +23,7 @@ export default function Verify() {
   }
   return (
     <>
-      <PageTitle title="Is it really local?" sub="Scan the Landed label on a box, bag or menu, or type its code, to see who caught or grew it." />
+      <PageTitle title="Is it really local?" docTitle="Check a label" sub="Scan the Landed label on a box, bag or menu, or type its code, to see who caught or grew it." />
       <form
         className="card"
         onSubmit={(e) => {
@@ -45,7 +43,7 @@ export default function Verify() {
         </button>
         <p className="small m-0">Your phone’s normal camera works too: it opens the label page directly.</p>
       </form>
-      <h2>Try a sample</h2>
+      <h2>Try a sample label</h2>
       <div className="flex flex-col gap-2.5">
         {SAMPLES.map(({ code: c, text, tone, Icon }) => (
           <button key={c} className="lock solid" onClick={() => go(c)}>

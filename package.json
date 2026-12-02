@@ -10,13 +10,14 @@
     "typecheck": "tsc -b",
     "db:test": "supabase/tests/run-local.sh",
     "db:push": "supabase db push",
-    "db:seed": "supabase db push --include-seed"
+    "db:seed": "supabase db push --include-seed",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm run build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
     "@tanstack/react-query": "^5.105.3",
     "clsx": "^2.1.1",
-    "framer-motion": "^11.18.2",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^1.48.0",
     "maplibre-gl": "6.15.0",
@@ -28,14 +29,18 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.3",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "tailwindcss": "^4.3.3",
-    "tsx": "^4.23.15",
     "typescript": "5.6",
+    "typescript-eslint": "^8.74.0",
     "vite": "^6.4.3"
   }
 }

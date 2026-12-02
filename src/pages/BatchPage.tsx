@@ -5,7 +5,7 @@ import { Anchor, Check, MapPin, Store, Warehouse } from 'lucide-react'
 import { CallBox } from '@/components/CallBox'
 import { FairBadge } from '@/components/FairBadge'
 import { ProductTile } from '@/components/ProductIcon'
-import { Alert, BackLink, ErrorNote, Loading, SampleNote } from '@/components/ui'
+import { Alert, BackLink, ErrorNote, Loading } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { useBuyerLocation } from '@/lib/location'
 import { useBatch, useCatalog, usePriceIndex } from '@/lib/queries'
@@ -13,6 +13,7 @@ import { errorMessage, photoUrl, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
 import { ageText, firstName, hereNowText, initials, kmText, money, pinKind, pinWord, qtyText, unitWord, whenText } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { useTitle } from '@/lib/title'
 
 export default function BatchPage() {
   const { batchId } = useParams()
@@ -29,6 +30,7 @@ export default function BatchPage() {
 
   const b = batch.data
   const p = b ? cat.productBySlug[b.product_id] : undefined
+  useTitle(p ? p.name : 'Listing')
   const s = b ? cat.sellerById[b.seller_id] : undefined
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export default function BatchPage() {
       <>
         <BackLink />
         <Alert tone="info" title="This batch isn’t listed any more">
-          It may have sold out. <Link to="/fresh" className="link">See what’s fresh</Link>
+          It may have sold out. <Link to="/shop" className="link">See what’s for sale</Link>
         </Alert>
       </>
     )
@@ -177,7 +179,7 @@ export default function BatchPage() {
           </div>
           <div>{s.available_now ? <span className="badge">{hereNowText(kind)}</span> : <span className="badge soon">Not there right now · call first</span>}</div>
           <CallBox phone={s.phone} />
-          <Link to={`/map?pin=${s.seller_id}&focus=${s.seller_id}`} className="link text-[13px]!">
+          <Link to={`/shop?view=map&pin=${s.seller_id}&focus=${s.seller_id}`} className="link text-[14px]!">
             See on the map →
           </Link>
         </div>
@@ -222,7 +224,7 @@ export default function BatchPage() {
               Sign in to order · pay at pickup
             </Link>
           )}
-          <SampleNote>Prototype: no payment is taken. You pay the seller at pickup.</SampleNote>
+          <p className="small m-0 text-center">No payment now. You pay the seller when you pick it up.</p>
         </div>
       )}
       {mine && <Alert tone="info">This is your batch. Buyers see this page when they tap it on the map.</Alert>}

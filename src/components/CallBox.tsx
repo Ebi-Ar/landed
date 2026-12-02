@@ -1,17 +1,12 @@
-import { MessageSquare, Phone } from 'lucide-react'
-import { useToast } from '@/lib/toast'
+import { Phone } from 'lucide-react'
 import { telHref } from '@/lib/format'
 
-/** Big Call button with the number, or Message when the seller hides their phone. */
+/** Big Call button with the number. Sellers who hide their phone are reached through orders. */
 export function CallBox({ phone, big }: { phone: string | null | undefined; big?: boolean }) {
-  const toast = useToast()
   if (!phone)
     return (
       <div className="callbox">
-        <span className="small">This seller prefers messages</span>
-        <button className="btn sm alt" onClick={() => toast('Messaging comes with the pilot. Use the order notes for now.')}>
-          <MessageSquare /> Message
-        </button>
+        <span className="small">This seller doesn’t share a phone number. Order through Landed and they’ll confirm a pickup time with you.</span>
       </div>
     )
   return (

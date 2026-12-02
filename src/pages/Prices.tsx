@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PriceIndexList, Ticker } from '@/components/PriceIndexList'
-import { Chips, ErrorNote, Loading, PageTitle, SampleNote } from '@/components/ui'
+import { Chips, ErrorNote, Loading, PageTitle } from '@/components/ui'
 import type { BoardRange } from '@/lib/board'
 import { byFoodGroup, FOOD_GROUPS, foodGroupName } from '@/lib/format'
 import { useLiveBatches, usePriceIndex } from '@/lib/queries'
@@ -78,7 +78,6 @@ export default function Prices() {
           every night. Listings inside the range get a “Fair price” badge. {FAIR_NOTE}
         </p>
       </div>
-      <SampleNote>Sample prices until the pilot</SampleNote>
     </>
   )
 }

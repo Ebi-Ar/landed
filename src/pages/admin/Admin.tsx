@@ -8,6 +8,7 @@ import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
 import { money, qtyText, shortDate, whenText } from '@/lib/format'
 import type { Batch, Credential, Flag, LabelRoll, Seller } from '@/lib/types'
+import { useTitle } from '@/lib/title'
 
 type Tab = 'sellers' | 'held' | 'flags' | 'rolls' | 'demo'
 
@@ -28,6 +29,7 @@ async function rpc(name: string, args?: Record<string, unknown>) {
 }
 
 export default function Admin() {
+  useTitle('Admin')
   const [tab, setTab] = useState<Tab>('sellers')
   return (
     <>

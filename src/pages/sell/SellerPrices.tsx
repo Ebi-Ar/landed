@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { PriceIndexList, Ticker } from '@/components/PriceIndexList'
-import { Chips, ErrorNote, Loading, PageTitle, SampleNote } from '@/components/ui'
+import { Chips, ErrorNote, Loading, PageTitle } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { usePriceIndex, useSellerProducts } from '@/lib/queries'
 import { FAIR_NOTE } from '@/lib/prices'
@@ -52,7 +52,6 @@ export default function SellerPrices() {
           than 6), worked out every night. Products with only a few points are marked “Limited data”. {FAIR_NOTE}
         </p>
       </div>
-      <SampleNote>Sample prices until the pilot</SampleNote>
     </>
   )
 }

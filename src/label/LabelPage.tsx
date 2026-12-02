@@ -173,7 +173,7 @@ export function LabelPage({ code: raw }: { code: string }) {
           </a>
         </div>
       )}
-      <p className="sample">Traced by Landed · sample data until the pilot</p>
+      <p className="sample">Traced by Landed · Preview: sellers and listings are examples for now</p>
     </div>
   )
 }

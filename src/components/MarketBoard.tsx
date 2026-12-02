@@ -8,6 +8,10 @@ import type { PriceSummary } from '@/lib/prices'
 /** At most four foods in colour at once, so every line stays easy to tell apart. */
 const SLOTS = 4
 const slotColor = (slot: number) => `var(--cmp-${slot + 1})`
+/** The brand has only blues and greens, so the third and fourth lines are also dashed. */
+const slotDash = (slot: number) => (slot >= 2 ? '6 4' : undefined)
+const slotSwatch = (slot: number) =>
+  slot >= 2 ? { background: `repeating-linear-gradient(90deg, ${slotColor(slot)} 0 5px, transparent 5px 7px)` } : { background: slotColor(slot) }
 const RANGES: Array<[BoardRange, string, string]> = [
   ['1w', '1W', 'One week'],
   ['2w', '2W', 'Two weeks'],
@@ -135,7 +139,7 @@ export default function MarketBoard({
             </li>
             {shown.map((s) => (
               <li key={s.product.slug}>
-                <i className="ln" style={{ background: slotColor(picked[s.product.slug]) }} />
+                <i className="ln" style={slotSwatch(picked[s.product.slug])} />
                 {s.product.short_name} <Change v={board.change[s.product.slug]} />
               </li>
             ))}
@@ -213,6 +217,7 @@ export default function MarketBoard({
                       key={s.product.slug}
                       dataKey={s.product.slug}
                       stroke={slotColor(picked[s.product.slug])}
+                      strokeDasharray={slotDash(picked[s.product.slug])}
                       strokeWidth={2}
                       dot={false}
                       activeDot={{ r: 4, fill: slotColor(picked[s.product.slug]), stroke: 'var(--surface)', strokeWidth: 2 }}
@@ -296,7 +301,7 @@ function Tip({ active, label, board, shown, picked, today }: TipProps) {
         const p = board.price[s.product.slug]?.[label]
         return (
           <div key={s.product.slug} className="tr">
-            <i className="ln" style={{ background: slotColor(picked[s.product.slug]) }} />
+            <i className="ln" style={slotSwatch(picked[s.product.slug])} />
             <span>
               {s.product.short_name}
               {p != null && <span className="text-muted"> · {money(p)}</span>}

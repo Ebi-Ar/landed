@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Check, ChevronLeft, CircleX, Info } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { useTitle } from '@/lib/title'
 
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return <button type="button" className="switch" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />
@@ -53,7 +54,8 @@ export function BackLink({ to, onClick, label = 'Back' }: { to?: string; onClick
   )
 }
 
-export function PageTitle({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
+export function PageTitle({ title, sub, right, docTitle }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; docTitle?: string }) {
+  useTitle(docTitle ?? (typeof title === 'string' ? title : undefined))
   return (
     <div className="flex items-start justify-between gap-3">
       <div>
@@ -101,8 +103,4 @@ export function CheckList({ items, revealed }: { items: Array<{ label: string; d
       })}
     </ul>
   )
-}
-
-export function SampleNote({ children }: { children: ReactNode }) {
-  return <p className="sample">{children}</p>
 }

@@ -7,9 +7,11 @@ import { LogoMark } from '@/components/Logo'
 import { ErrorNote, Loading } from '@/components/ui'
 import { labelUrl, publicBase } from '@/lib/labels'
 import { supabase } from '@/lib/supabase'
+import { useTitle } from '@/lib/title'
 
 /** Printable sheet of QR labels for one roll. Each QR points to /l/<code> and nothing else. */
 export default function PrintRoll() {
+  useTitle('Print label roll')
   const { rollId } = useParams()
   const [blankOnly, setBlankOnly] = useState(true)
   const q = useQuery({
@@ -37,7 +39,7 @@ export default function PrintRoll() {
           <h1 className="mt-1">
             Label roll for {seller} · {labels.length} labels
           </h1>
-          <p className="sub">QR codes point to {publicBase()}/l/… Print at 100% scale. Sample roll for the prototype.</p>
+          <p className="sub">QR codes point to {publicBase()}/l/… Print at 100% scale on waterproof label stock.</p>
         </div>
         <div className="flex items-center gap-3">
           <label className="small flex items-center gap-1.5">

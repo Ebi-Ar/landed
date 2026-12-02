@@ -62,7 +62,7 @@ Vercel deploys from GitHub as before. In **Project → Settings → Environment 
 | Lise Ouellette, farmer | `lise@example.com` | `landed-demo` |
 | Landed team (admin) | `admin@example.com` | set it yourself (step 4 above) |
 
-The sign-in page has one-tap buttons for the first three. Marc and Lise each have a demo roll of 50 blank labels. The codes stay the same after every reset, so a printed sheet keeps working. To print it, go to **Admin → Label rolls → Print sheet**.
+The **Try Landed** page (`/try`, linked from the home page and footer) has one-tap buttons for the first three. Set `VITE_DEMO_LOGINS=false` to hide them. Marc and Lise each have a demo roll of 50 blank labels. The codes stay the same after every reset, so a printed sheet keeps working. To print it, go to **Admin → Label rolls → Print sheet**.
 
 **Admin → Demo → Reset demo** restores the sample world before each pitch, with times relative to now, so "Landed 2 h ago" is true again. The server also does this by itself every morning at 6 a.m. Moncton time (pg_cron), so anyone who opens the live site later still sees fresh listings. Change the hour or turn it off with `demo.reset_hour` and `demo.nightly_reset` in `supabase/thresholds.sql`.
 
@@ -70,15 +70,14 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 
 ## Demo script (about 3 minutes, two phones)
 
-1. **Buyer phone:** open the map. Point out the farm, wharf, pickup and market pins. A filled pin means the seller is there now.
+1. **Buyer phone:** open **Shop** and tap **Show map**. Point out the farm, wharf, pickup and market pins. A filled pin means the seller is there now.
 2. **Seller phone (Marc):** switch **At the wharf now** off and on. The pin changes on the buyer phone.
 3. Marc checks **Prices**: today's fair range for lobster, then switches to mackerel.
 4. Marc taps **Add batch**, scans a blank label from the printed sheet, picks lobster, enters 80 lb at a fair price, takes a photo and watches the checks pass.
-5. **Buyer phone:** the new lobster appears on the map and in Fresh. Order 5 lb for pickup at the wharf.
+5. **Buyer phone:** the new lobster appears in Shop, on the map and in the list. Order 5 lb for pickup at the wharf.
 6. Marc confirms, then marks it ready. The buyer phone updates.
 7. Hand a judge the labelled box. They scan it with their own phone camera and see the verified journey.
 8. Scan the copied label `LD-0X4K8L` and a fake one such as `LD-QQ7Z2W` to show the warnings.
-9. Close on the locked modules: sensors, e-logbook import, delivery.
 
 ## How labels and trust work
 
@@ -113,14 +112,16 @@ The database tests run on a plain local Postgres; Docker isn't needed. They appl
 PGHOST=localhost PGPORT=5432 PGUSER=postgres npm run db:test
 ```
 
-`npm run typecheck` and `npm run build` check the app.
+`npm run check` runs the typecheck, the linter (`npm run lint`) and the production build. GitHub runs the same checks on every push to `main` or `landed` and on every pull request (`.github/workflows/checks.yml`).
 
 ## Project layout
 
 ```
 api/label.ts                 label lookup (Vercel edge function, service-role key)
 src/label/                   public label page, loaded on its own so it stays small
-src/pages/                   buyer screens; sell/ for sellers; admin/
+src/pages/                   app screens (Shop, Prices, Orders…); sell/ for sellers; admin/
+src/pages/site/              public pages: for sellers, try, about, contact, privacy, terms
+src/lib/site.ts              company name, contact email and legal date used on public pages
 src/lib/                     Supabase client, auth, queries, prices, formatting
 supabase/migrations/         schema + RLS, server functions, sample world, storage/realtime/cron, emails
 supabase/thresholds.sql      every tunable number in one place
@@ -136,4 +137,5 @@ The link preview points at `https://landed-nb.vercel.app/og.png` (set in `index.
 - The map uses OpenFreeMap (free, no key, no usage cap, but no uptime guarantee). If the pilot needs one, self-host the tiles or move to a paid provider.
 - Set `checks.demo_skip_photo_place` and `demo.nightly_reset` to `false` in `supabase/thresholds.sql`. The morning reset removes every batch, order, label and scan, not only the sample ones.
 - Replace the sample product season months with real DFO and provincial seasons.
-- Check Canadian privacy rules for seller and buyer data, and add a privacy notice to sign-up.
+- Have a lawyer review `/privacy` and `/terms` (plain-language drafts written from what the code collects) before real sellers join.
+- The "Preview" notice at the top of every page and on label pages says the data is examples. Remove `PreviewBanner` and the line in `src/label/LabelPage.tsx` once real sellers are live.

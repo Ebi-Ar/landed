@@ -112,7 +112,7 @@ export default async function handler(req: Request): Promise<Response> {
           ? `Resend said no (${r.status}). The saved key may have “Sending access” only; replies need a “Full access” key. ${detail}`
           : `Resend answered ${r.status}. ${detail}`
       await rpc('note_inbound_problem', { p_detail: why }).catch(() => null)
-      return json({ ok: false, error: 'Couldn’t read the email from Resend' }, 502)
+      return json({ ok: false, error: 'Couldn’t read the email from Resend', resend_status: r.status }, 502)
     }
 
     const email = (await r.json()) as {

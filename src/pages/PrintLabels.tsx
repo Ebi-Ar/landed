@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase'
 import { useTitle } from '@/lib/title'
 
 /**
- * Printable sheets of QR labels for one set: 20 to a Letter page (4 × 5), with
+ * Printable pages of QR labels for one set: 20 to a Letter or A4 page (4 × 5), with
  * dashed cut lines. Sellers print their own sets; admins can print any. Each QR
  * points to /l/<code> and nothing else. Row-level security keeps a seller to
  * their own sets.
@@ -64,12 +64,16 @@ export default function PrintLabels({ forAdmin = false }: { forAdmin?: boolean }
         </div>
         <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[15px] leading-snug">
           <li>
-            Load <b>sticker paper</b>: full sheets, Letter size (8.5 × 11 in.). For fish and seafood, use <b>waterproof</b> vinyl or polyester sticker paper so the
-            labels hold up on ice and in water.
+            Load <b>sticker paper</b> in normal printer size: full sheets of Letter (8.5 × 11 in.) or A4. For fish and seafood, use <b>waterproof</b> vinyl or
+            polyester sticker paper so the labels hold up on ice and in water.
           </li>
           <li>
             Print at <b>100% (“Actual size”)</b>, not “Fit to page”. A laser printer is best: inkjet ink can run when wet unless the paper is made for inkjet. Libraries
             and print shops have laser printers.
+          </li>
+          <li>
+            Check the size: each sticker should be about <b>5 × 5 cm</b> (2 × 2 in.), with a QR code about <b>3 cm</b> wide. If they came out smaller, the printer
+            shrank them: print again at 100%.
           </li>
           <li>Cut along the dashed lines.</li>
           <li>
@@ -100,13 +104,14 @@ export default function PrintLabels({ forAdmin = false }: { forAdmin?: boolean }
   )
 }
 
-// Letter paper, 0.4 in. margins: 4 columns × 5 rows of 1.925 × 2.04 in. labels, one sheet per page.
+// Fits both Letter (8.5 × 11 in.) and A4 (8.27 × 11.69 in.): 0.4 in. margins, 4 columns × 5 rows of
+// 1.85 × 2 in. (4.7 × 5.1 cm) stickers, a 7.4 × 10 in. grid centred on the page, one page per 20 labels.
 const PRINT_CSS = `
 .label-qr { width: 104px; height: 104px; }
 .label-sheet + .label-sheet { margin-top: 0.5rem; }
 @media print {
-  @page { size: letter; margin: 0.4in; }
-  .label-sheet { display: grid; grid-template-columns: repeat(4, 1.925in); grid-auto-rows: 2.04in; gap: 0; break-after: page; }
+  @page { margin: 0.4in; }
+  .label-sheet { display: grid; grid-template-columns: repeat(4, 1.85in); grid-auto-rows: 2in; gap: 0; justify-content: center; break-after: page; }
   .label-sheet + .label-sheet { margin-top: 0; }
   .label-sheet:last-child { break-after: auto; }
   .label-cell { border-radius: 0; border-width: 0.5pt; padding: 0.08in; }

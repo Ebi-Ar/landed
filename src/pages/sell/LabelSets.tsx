@@ -54,7 +54,7 @@ export function LabelSets() {
         <span className="small">{blank.data ?? '–'} blank labels · they only work for your account</span>
       </div>
       <p className="small m-0">
-        Print your own labels, free, on sticker paper. Fish and seafood need waterproof sticker paper that holds up on ice. Each label goes on one batch.
+        Print your own labels, free, on normal-size sticker paper (Letter or A4): 20 stickers of about 5 × 5 cm per page. Fish and seafood need waterproof sticker paper that holds up on ice. Each label goes on one batch.
       </p>
       {!approved ? (
         <span className="small">You can make labels once your seller account is approved.</span>

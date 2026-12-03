@@ -543,19 +543,24 @@ set role authenticated;
 do $$
 declare r jsonb; v_before int; v_blank int; v int;
 begin
-  perform pg_temp.expect_error('select public.print_labels(0)', '%1 to 5 sheets%');
-  perform pg_temp.expect_error('select public.print_labels(6)', '%1 to 5 sheets%');
+  perform pg_temp.expect_error('select public.print_labels(0)', '%1 to 5 pages%');
+  perform pg_temp.expect_error('select public.print_labels(6)', '%1 to 5 pages%');
+  perform pg_temp.expect_error($q$select public.print_labels(1, 'huge')$q$, '%small or large%');
 
   select count(*) into v_before from public.labels where status = 'blank' and batch_id is null;
   r := public.print_labels(1);
   assert (r ->> 'size')::int = 20, 'one sheet is 20 labels: ' || r::text;
   assert (select note from public.label_rolls where id = (r ->> 'roll_id')::uuid) = 'Printed by the seller', 'set is marked as printed by the seller';
+  assert (select print_size from public.label_rolls where id = (r ->> 'roll_id')::uuid) = 'small', 'small is the default size';
   select count(*) into v from public.labels where roll_id = (r ->> 'roll_id')::uuid and status = 'blank' and code ~ '^LR-[ABCDEFGHJKMNPQRSTWXYZ2-9]{6}$';
   assert v = 20, 'the set has 20 blank LR- labels, got ' || v;
 
   -- Fill up to the limit of 300 blank labels, then one more sheet is refused.
+  r := public.print_labels(1, 'Large');
+  assert (r ->> 'size')::int = 6, 'one large page is 6 labels: ' || r::text;
+  assert (select print_size from public.label_rolls where id = (r ->> 'roll_id')::uuid) = 'large', 'large set remembered';
   select count(*) into v_blank from public.labels where status = 'blank' and batch_id is null;
-  assert v_blank = v_before + 20, 'blank count went up by 20';
+  assert v_blank = v_before + 26, 'blank count went up by 20 + 6';
   while v_blank + 100 <= 300 loop
     perform public.print_labels(5);
     v_blank := v_blank + 100;

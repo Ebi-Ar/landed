@@ -214,6 +214,8 @@ export interface LabelRoll {
   size: number
   issued_at: string
   note: string | null
+  /** How a seller printed their own set; null for rolls the team issued. */
+  print_size: 'small' | 'large' | null
 }
 
 /** What the public label page gets back from the label API. */

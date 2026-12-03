@@ -3,9 +3,15 @@ import { SITE } from './site'
 /** Label codes: LR- plus 6 characters. */
 export const CODE_RE = /^LR-[A-Z0-9]{6}$/
 
-/** Sellers print their own labels: 20 to a Letter sheet, and at most 300 blank at a time (the server enforces both). */
-export const LABELS_PER_SHEET = 20
+/** Sellers print their own labels on Letter or A4 sticker paper, in two sizes (the server knows the same numbers). */
+export type LabelSize = 'small' | 'large'
+export const LABEL_SIZES: Record<LabelSize, { name: string; perPage: number; sticker: string; qr: string; use: string }> = {
+  small: { name: 'Small', perPage: 20, sticker: 'about 5 × 5 cm', qr: 'about 3 cm', use: 'Jars, bags, cartons' },
+  large: { name: 'Large', perPage: 6, sticker: 'about 9 × 8.5 cm', qr: 'about 6 cm', use: 'Crates, boxes, coolers' },
+}
+/** At most this many blank labels per seller, and 1 to 5 pages at a time. */
 export const MAX_BLANK_LABELS = 300
+export const MAX_PAGES = 5
 
 export function normalizeCode(input: string) {
   let s = input.trim().toUpperCase().replace(/\s+/g, '')

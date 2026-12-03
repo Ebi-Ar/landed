@@ -584,4 +584,95 @@ do $$ begin
 end $$;
 reset role;
 
+-- ================================================================ emails to Local Root land in Messages
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  perform pg_temp.expect_error($q$select public.receive_email('{}')$q$, '%permission denied%');
+  perform pg_temp.expect_error('select public.inbound_email_key()', '%permission denied%');
+  perform pg_temp.expect_error($q$select public.note_inbound_problem('x')$q$, '%permission denied%');
+end $$;
+reset role;
+
+set role service_role;
+do $$
+declare
+  r jsonb;
+  v_id bigint;
+  i int;
+begin
+  assert public.inbound_email_key() is null, 'no Resend key saved here';
+  r := public.receive_email('{"id":"11111111-1111-4111-8111-111111111111","from_email":"Jane.Doe@Example.org","from_name":"Jane Doe",
+    "subject":"Re: Your order is ready","text":"Can I pick it up at 5?","message_id":"<abc@mail.example.org>","headers":{},"authentication":{"dmarc":"pass"}}');
+  assert r ->> 'status' = 'saved', 'email saved: ' || r::text;
+  v_id := (r ->> 'id')::bigint;
+  assert (select source = 'email' and topic = 'other' and subject = 'Re: Your order is ready' and email = 'jane.doe@example.org'
+            and name = 'Jane Doe' and message = 'Can I pick it up at 5?' and email_message_id = '<abc@mail.example.org>'
+            from public.contact_messages where id = v_id), 'saved as an email message';
+  assert public.receive_email('{"id":"11111111-1111-4111-8111-111111111111","from_email":"jane.doe@example.org","text":"again"}') ->> 'status' = 'duplicate',
+    'the same email is saved once';
+  -- No name: the address's first part. No text: a placeholder.
+  r := public.receive_email('{"id":"22222222-2222-4222-8222-222222222222","from_email":"sam@example.net","text":""}');
+  assert (select name = 'sam' and message = '(This email had no text.)' and subject is null from public.contact_messages where id = (r ->> 'id')::bigint),
+    'name and text filled in: ' || r::text;
+  -- Not from people: skipped.
+  assert public.receive_email('{"id":"33333333-3333-4333-8333-333333333333","from_email":"x@example.org","text":"Away","headers":{"auto-submitted":"auto-replied"}}') ->> 'reason' = 'automatic reply', 'out-of-office skipped';
+  assert public.receive_email('{"id":"33333333-3333-4333-8333-333333333334","from_email":"news@example.org","text":"Hi","headers":{"list-id":"<news.example.org>"}}') ->> 'reason' = 'automatic reply', 'mailing list skipped';
+  assert public.receive_email('{"id":"33333333-3333-4333-8333-333333333335","from_email":"hello@localroot.ca","text":"loop"}') ->> 'reason' = 'automatic sender', 'own address skipped';
+  assert public.receive_email('{"id":"33333333-3333-4333-8333-333333333336","from_email":"MAILER-DAEMON@mail.example.org","text":"bounce"}') ->> 'reason' = 'automatic sender', 'bounces skipped';
+  assert public.receive_email('{"id":"33333333-3333-4333-8333-333333333337","from_email":"ceo@bank.example","text":"pay","authentication":{"dmarc":"fail"}}') ->> 'reason' = 'failed sender check', 'spoofed sender skipped';
+  assert public.receive_email('{"id":"33333333-3333-4333-8333-333333333338","from_email":"not an address","text":"x"}') ->> 'reason' = 'no sender', 'no sender skipped';
+  assert public.receive_email('{"id":"bad id!","from_email":"a@example.org","text":"x"}') ->> 'reason' = 'no id', 'bad id skipped';
+  assert not exists (select 1 from public.contact_messages where resend_id like '33333333-%'), 'nothing skipped was saved';
+  -- Ten an hour from one sender.
+  for i in 1..10 loop
+    assert public.receive_email(jsonb_build_object('id', 'flood-' || i || '-0000000', 'from_email', 'flood@example.org', 'text', 'hi ' || i)) ->> 'status' = 'saved', 'flood ' || i;
+  end loop;
+  assert public.receive_email('{"id":"flood-11-0000000","from_email":"flood@example.org","text":"hi"}') ->> 'reason' = 'too many', '11th in an hour skipped';
+  -- A reading problem shows until the next email arrives fine.
+  perform public.note_inbound_problem('Resend said no (401)');
+end $$;
+reset role;
+do $$ begin
+  assert (select value ->> 'detail' from private.settings where key = 'email.inbound_problem') = 'Resend said no (401)', 'problem noted';
+end $$;
+set role service_role;
+select public.receive_email('{"id":"44444444-4444-4444-8444-444444444444","from_email":"kim@example.org","text":"Hello"}') ->> 'status' as kim;
+reset role;
+do $$ begin
+  assert not exists (select 1 from private.settings where key = 'email.inbound_problem'), 'problem cleared by the next email';
+end $$;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- buyer
+set role authenticated;
+do $$ begin
+  assert not exists (select 1 from public.contact_replies), 'buyers can’t see answers';
+  perform pg_temp.expect_error($q$select public.admin_reply_contact(1, 'hi')$q$, '%Local Root team%');
+  perform pg_temp.expect_error($q$select public.receive_email('{}')$q$, '%permission denied%');
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+do $$
+declare
+  r jsonb;
+  v_id bigint := (select id from public.contact_messages where resend_id = '11111111-1111-4111-8111-111111111111');
+begin
+  r := public.admin_email_status();
+  assert (r ->> 'emails_received')::int = 13 and r ->> 'inbound_last' is not null and r -> 'inbound_problem' = 'null'::jsonb, 'reply status: ' || r::text;
+  perform pg_temp.expect_error(format('select public.admin_reply_contact(%s, %L)', v_id, '   '), '%Write an answer first%');
+  perform pg_temp.expect_error('select public.admin_reply_contact(-1, ''hi'')', '%isn’t there any more%');
+  r := public.admin_reply_contact(v_id, E'Yes, 5 works.\n\nSee you then.');
+  assert r ->> 'status' = 'not_sent' and r ->> 'to' = 'jane.doe@example.org', 'no sender here, so not sent: ' || r::text;
+  assert exists (select 1 from public.contact_replies where message_id = v_id and status = 'not_sent' and body = E'Yes, 5 works.\n\nSee you then.'), 'answer kept';
+  assert (select handled_at from public.contact_messages where id = v_id) is null, 'not handled when the answer didn’t go out';
+end $$;
+reset role;
+do $$ begin
+  assert exists (select 1 from private.email_log where kind = 'team_reply' and recipient = 'jane.doe@example.org' and subject = 'Re: Your order is ready'),
+    'answer logged, keeping one Re:';
+  assert private.email_html('Hi', array['x']) like '%Reply to this email%', 'emails invite replies';
+end $$;
+
 select 'security and flow checks passed' as result;

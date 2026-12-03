@@ -11,7 +11,7 @@ All people, prices and places in the seed data are **sample data** until the pil
 - React 18, Vite, TypeScript, Tailwind 4, React Router, TanStack Query
 - Supabase: Auth (email and password), Postgres with row-level security, Storage (batch photos), Realtime (live pins and orders), pg_cron (nightly Price Index)
 - MapLibre with OpenFreeMap vector tiles (OpenStreetMap data), Recharts, qrcode.react, html5-qrcode
-- Vercel: the web app plus one edge function, `api/label.ts`, which handles label lookups
+- Vercel: the web app plus two edge functions: `api/label.ts` handles label lookups, and `api/inbound-email.ts` takes in email sent to Local Root
 
 ## Run it locally
 
@@ -91,7 +91,7 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 ## Security and privacy
 
 - Every table has row-level security. Sellers can change only their own pin, batches and orders. Buyers see only their own orders. Credentials are visible only to the seller and admins.
-- The browser never writes to labels, batches, orders, scans or flags. Those changes go through server functions (`supabase/migrations/*_functions.sql`) that check who is calling. Label lookups use the service-role key, and only inside `api/label.ts`.
+- The browser never writes to labels, batches, orders, scans or flags. Those changes go through server functions (`supabase/migrations/*_functions.sql`) that check who is calling. Label lookups and received emails use the service-role key, and only inside `api/label.ts` and `api/inbound-email.ts`.
 - If a seller uses a pickup spot, their farm or wharf location is stored only in the private schema, never in a public table. Phone numbers come back only when **Show my phone number** is on.
 - Photos are taken in the app and re-encoded on the phone, which strips EXIF and GPS data. The photo's coordinates are never stored; only the result of the photo-place check is kept.
 - Sign-up, label checks, new batches, orders and label lookups are rate limited. Admin actions are logged in `private.admin_log`. No card data exists anywhere: buyers pay at pickup.
@@ -101,8 +101,14 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 One sender, [Resend](https://resend.com) (free up to 3,000 emails a month), sends everything: password resets and other account emails (the Supabase Send Email hook calls `public.send_auth_email`), order updates for buyers, new-order emails for sellers, seller approvals, and notes to the team about new applications and contact messages. It's off until you switch it on in **Admin → Email**:
 
 1. Create a Resend account, add your domain under **Domains** and add the DNS records it shows at your domain provider.
-2. Create an API key with sending access. In **Admin → Email**, paste the key (it goes into Supabase Vault and is never shown again) and a sender on that domain, e.g. `Local Root <hello@your-domain.ca>`.
+2. Create an API key with full access (sending access is enough to send, but replies need full access to be read). In **Admin → Email**, paste the key (it goes into Supabase Vault and is never shown again) and a sender on that domain, e.g. `Local Root <hello@your-domain.ca>`.
 3. Press **Send me a test**. The list below it shows what Resend did with every email.
+
+Replies come back the same way. When someone replies to a Local Root email or writes to the sender address, it lands in **Admin → Messages** and the team gets a note. The team answers from there, so every answer goes out from the Local Root address. To switch it on:
+
+1. In Resend, open **Domains → your domain**, switch on **Receiving** and add the MX record it shows (on the bare domain; Local Root has no other mailbox there).
+2. In Resend, open **Webhooks → Add Webhook** with the address `https://<your site>/api/inbound-email` and the event `email.received`. The function reads each email back from Resend with the saved key, so a made-up call can't add anything. It keeps only the new text (quoted earlier messages are cut off), skips out-of-office replies, mailing lists, bounces and spoofed senders, and saves at most 10 emails an hour from one sender.
+3. Send an email to the sender address. **Admin → Email → Replies** shows when the last one arrived, or why one couldn't be read.
 
 Until then nothing is sent and every email is logged as "not sent". Without your own domain, Resend's test sender only delivers to the address you signed up to Resend with. Example accounts (`@example.com`) never get email. Supabase's own limit of `email_sent` per hour (`[auth.rate_limit]`) still applies to account emails.
 
@@ -128,6 +134,7 @@ PGHOST=localhost PGPORT=5432 PGUSER=postgres npm run db:test
 
 ```
 api/label.ts                 label lookup (Vercel edge function, service-role key)
+api/inbound-email.ts         received email → Admin → Messages (Resend webhook, service-role key)
 src/label/                   public label page, loaded on its own so it stays small
 src/pages/                   app screens (Shop, Prices, Orders…); sell/ for sellers; admin/
 src/pages/site/              public pages: for sellers, try, about, contact, privacy, terms

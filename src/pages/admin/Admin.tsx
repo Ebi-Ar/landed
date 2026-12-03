@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Printer, RotateCcw } from 'lucide-react'
+import { Printer, Reply, RotateCcw, Send } from 'lucide-react'
 import { Alert, CheckList, Chips, ErrorNote, Loading, PageTitle } from '@/components/ui'
 import { useCatalog } from '@/lib/queries'
 import { errorMessage, supabase } from '@/lib/supabase'
@@ -14,6 +14,13 @@ import { EmailSettings, PriceReports } from './AdminExtras'
 const Traction = lazy(() => import('./Traction'))
 
 type Tab = 'traction' | 'sellers' | 'messages' | 'held' | 'flags' | 'rolls' | 'reports' | 'email' | 'demo'
+const TABS: Tab[] = ['traction', 'sellers', 'messages', 'held', 'flags', 'rolls', 'reports', 'email', 'demo']
+
+/** Admin opens on ?tab=… when a link (say, in a note to the team) names one. */
+function startTab(): Tab {
+  const t = new URLSearchParams(window.location.search).get('tab') as Tab | null
+  return t && TABS.includes(t) ? t : 'traction'
+}
 
 interface ContactMessage {
   id: number
@@ -21,8 +28,11 @@ interface ContactMessage {
   email: string
   topic: string
   message: string
+  source: 'form' | 'email'
+  subject: string | null
   created_at: string
   handled_at: string | null
+  contact_replies: Array<{ id: number; body: string; status: 'sent' | 'not_sent' | 'failed'; created_at: string }>
 }
 
 const TOPIC_TEXT: Record<string, string> = {
@@ -51,7 +61,7 @@ async function rpc(name: string, args?: Record<string, unknown>) {
 
 export default function Admin() {
   useTitle('Admin')
-  const [tab, setTab] = useState<Tab>('traction')
+  const [tab, setTab] = useState<Tab>(startTab)
   return (
     <>
       <PageTitle title="Admin" sub="See traction, approve sellers, answer messages, issue label rolls, review held batches, copied labels and price reports. Every action is logged." />
@@ -325,27 +335,45 @@ function Messages() {
   const q = useQuery({
     queryKey: ['admin', 'messages'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(200)
+      const { data, error } = await supabase
+        .from('contact_messages')
+        .select('*, contact_replies(id, body, status, created_at)')
+        .order('created_at', { ascending: false })
+        .limit(200)
       if (error) throw error
       return data as ContactMessage[]
     },
+    refetchInterval: 60_000,
   })
   if (q.isLoading) return <Loading />
   if (q.error) return <ErrorNote error={q.error} />
   const list = [...(q.data ?? [])].sort((a, b) => Number(Boolean(a.handled_at)) - Number(Boolean(b.handled_at)))
-  if (!list.length) return <p className="sub">No messages yet. They arrive here from the Contact page.</p>
+  if (!list.length) return <p className="sub">No messages yet. They arrive here from the Contact page and from emails to Local Root.</p>
   return (
     <div className="flex flex-col gap-2.5">
       {list.map((m) => (
         <div key={m.id} className={m.handled_at ? 'card opacity-70' : 'card'}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <b>{m.name}</b>
-            <span className={m.handled_at ? 'badge soon' : 'badge tide'}>{TOPIC_TEXT[m.topic] ?? m.topic}</span>
+            <span className={m.handled_at ? 'badge soon' : 'badge tide'}>{m.source === 'email' ? 'Email' : (TOPIC_TEXT[m.topic] ?? m.topic)}</span>
           </div>
-          <div className="small">
-            <a href={`mailto:${m.email}?subject=${encodeURIComponent('Re: your message to Local Root')}`}>{m.email}</a> · {whenText(m.created_at)}
+          <div className="small break-all">
+            {m.email} · {whenText(m.created_at)}
           </div>
+          {m.subject && <div className="text-[15px] font-semibold">{m.subject}</div>}
           <p className="m-0 text-[15px] whitespace-pre-wrap">{m.message}</p>
+          {[...m.contact_replies]
+            .sort((a, b) => a.created_at.localeCompare(b.created_at))
+            .map((r) => (
+              <div key={r.id} className="border-l-2 border-line pl-3">
+                <div className="small">
+                  Your answer · {whenText(r.created_at)}
+                  {r.status !== 'sent' && <span className="badge warn ml-1.5">Not sent</span>}
+                </div>
+                <p className="m-0 text-[15px] whitespace-pre-wrap">{r.body}</p>
+              </div>
+            ))}
+          <ReplyBox message={m} />
           {m.handled_at ? (
             <span className="small">Handled {shortDate(m.handled_at)}</span>
           ) : (
@@ -356,6 +384,60 @@ function Messages() {
         </div>
       ))}
     </div>
+  )
+}
+
+/** Answer a message by email, from the Local Root address. */
+function ReplyBox({ message }: { message: ContactMessage }) {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const [body, setBody] = useState('')
+  const send = useMutation({
+    mutationFn: () => rpc('admin_reply_contact', { p_id: message.id, p_body: body }) as Promise<{ status: string; to: string }>,
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['admin', 'messages'] })
+      if (r.status === 'sent') {
+        setBody('')
+        setOpen(false)
+        toast(`Answer sent to ${r.to}`)
+      }
+    },
+  })
+  if (!open)
+    return (
+      <button className="btn sm w-fit!" onClick={() => setOpen(true)}>
+        <Reply /> Answer
+      </button>
+    )
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        send.mutate()
+      }}
+    >
+      <label className="field">
+        Your answer to {message.name}
+        <textarea rows={5} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} autoFocus />
+      </label>
+      <span className="small">
+        It goes to {message.email} from the Local Root address, signed with your first name. Their reply comes back here.
+      </span>
+      {send.error && <Alert tone="bad">{errorMessage(send.error)}</Alert>}
+      {send.data && send.data.status !== 'sent' && (
+        <Alert tone="warn">Not sent: email isn’t working right now. Check Admin → Email, then try again.</Alert>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button className="btn sm w-fit!" disabled={send.isPending || !body.trim()}>
+          <Send /> {send.isPending ? 'Sending…' : 'Send answer'}
+        </button>
+        <button type="button" className="btn sm alt w-fit!" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }
 

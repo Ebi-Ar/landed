@@ -83,6 +83,9 @@ interface EmailStatus {
   key_hint: string | null
   from: string | null
   site_url: string
+  inbound_last: string | null
+  inbound_problem: { at: string; detail: string } | null
+  emails_received: number
   recent: Array<{
     id: number
     kind: string
@@ -110,6 +113,7 @@ const KIND_NAME: Record<string, string> = {
   seller_approved: 'Seller approved',
   team_application: 'New application (team)',
   team_message: 'New message (team)',
+  team_reply: 'Answer from Admin',
   test: 'Test email',
 }
 
@@ -141,6 +145,7 @@ export function EmailSettings() {
   const s = q.data!
   const on = s.pg_net && s.key_set
   const ownDomain = Boolean(s.from && !/resend\.dev/.test(s.from))
+  const replyTo = s.from?.match(/<([^>]+)>/)?.[1] ?? s.from ?? 'your Local Root address'
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -207,6 +212,39 @@ export function EmailSettings() {
         </form>
       </div>
 
+      <div className="card">
+        <div className="flex items-start justify-between gap-2">
+          <h2>Replies</h2>
+          <span className={`badge ${s.inbound_problem ? 'bad' : s.inbound_last ? '' : 'warn'}`}>
+            {s.inbound_problem ? 'Problem' : s.inbound_last ? 'Working' : 'Not yet'}
+          </span>
+        </div>
+        <p className="small m-0">
+          When someone replies to a Local Root email, or writes to {replyTo}, it shows in <b>Messages</b> and the team gets a note. Answer it there: your answer
+          goes out from the Local Root address.
+        </p>
+        <dl className="kv">
+          <dt>Emails received</dt>
+          <dd>{s.emails_received}</dd>
+          <dt>Last one</dt>
+          <dd>{s.inbound_last ? whenText(s.inbound_last) : 'None yet'}</dd>
+        </dl>
+        {s.inbound_problem && (
+          <Alert tone="bad">
+            An email arrived but couldn’t be read ({whenText(s.inbound_problem.at)}): {s.inbound_problem.detail}
+          </Alert>
+        )}
+        {!s.inbound_last && (
+          <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-[14.5px] leading-snug">
+            <li>In Resend, open Domains → your domain and switch on Receiving. Add the MX record it shows at your domain provider.</li>
+            <li>
+              In Resend, open Webhooks → Add Webhook. Address: <span className="mono break-all">{s.site_url}/api/inbound-email</span>. Event: email.received.
+            </li>
+            <li>The API key saved above needs “Full access”, so replies can be read. A “Sending access” key can only send.</li>
+            <li>Send an email to {replyTo} from your own email. It should show in Messages within a minute.</li>
+          </ol>
+        )}
+      </div>
       <div className="card">
         <h2>Recent emails</h2>
         {!s.recent.length && <p className="sub m-0!">Nothing yet.</p>}

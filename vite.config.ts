@@ -38,6 +38,21 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), devApi()],
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     server: { host: true },
-    build: { chunkSizeWarningLimit: 700 },
+    // The site version in error reports: the commit Vercel built, or "local".
+    define: { 'import.meta.env.VITE_RELEASE': JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7) || 'local') },
+    build: {
+      // The map library is most of the map's download. In a file of its own it
+      // keeps the same name from one release to the next, so phones that have
+      // opened the map once don't fetch it again after every update. It only
+      // loads when the map is shown, so its size is allowed here.
+      chunkSizeWarningLimit: 1100,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('/node_modules/maplibre-gl/')) return 'maplibre'
+          },
+        },
+      },
+    },
   }
 })

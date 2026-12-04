@@ -32,7 +32,7 @@ Without the Supabase variables, the app shows a "not connected" screen instead o
    supabase link --project-ref <your-project-ref>
    supabase db push --include-seed
    ```
-3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. **Confirm email** is off (`enable_confirmations = false` in `supabase/config.toml`, pushed with `supabase config push`): Supabase's built-in mailer only delivers to the project team, so real people would never get the link. Account emails (password resets, email changes) go through Local Root's own sender via the Send Email hook (`[auth.hook.send_email]`), so once the sender is on in **Admin → Email** you can turn confirmation back on.
+3. Go to **Authentication → URL configuration** and set the Site URL to your Vercel URL. **Confirm email** is on (`enable_confirmations = true` in `supabase/config.toml`, pushed with `supabase config push`): every account email (confirm your email, password resets, email changes) goes through Local Root's own sender via the Send Email hook (`[auth.hook.send_email]`), so switch the sender on in **Admin → Email** first, or nobody can finish signing up. Supabase's own mailer reaches only the project team. The project can send 10 account emails an hour while it's on free plans (`[auth.rate_limit] email_sent`; Supabase's own mailer allows 2). Raise it when sign-ups pick up. Example accounts are created already confirmed.
 4. Give the admin account a password in the **SQL editor**. The repo never contains it:
    ```sql
    update auth.users set encrypted_password = extensions.crypt('<a strong password>', extensions.gen_salt('bf'))
@@ -112,6 +112,12 @@ Replies come back the same way. When someone replies to a Local Root email or wr
 
 Until then nothing is sent and every email is logged as "not sent". Without your own domain, Resend's test sender only delivers to the address you signed up to Resend with. Example accounts (`@example.com`) never get email. Supabase's own limit of `email_sent` per hour (`[auth.rate_limit]`) still applies to account emails.
 
+## Errors (Admin → Errors)
+
+When a screen crashes, a script error goes unhandled, or a server function answers with an error nobody expected (a missing function, a permission problem, a timeout), the live site sends a short report (`src/lib/errors.ts` → `report_error`). The same problem on the same page is counted on one card, with how often it happened, the page, the browser, the site version (the commit Vercel built) and the account if someone was signed in. The team gets an email the first time a new problem appears, or when one marked fixed comes back, at most 5 a day. Plain answers people are meant to see ("Your seller account is waiting for approval"), weak signal and browser-extension noise are left out. Reports come only from the live site (`LIVE_HOSTS`); set `VITE_REPORT_ERRORS=true` to send them from anywhere. Each visitor can send 30 an hour, and reports are deleted 90 days after the problem was last seen.
+
+A tab left open while a new version goes live can't load the old version's files. The site then reloads once to pick up the new version instead of showing an error.
+
 ## Traction (Admin → Traction)
 
 Real visitors, accounts, sellers, orders, label scans and price reports, with daily charts, where visits come from and the most-viewed pages. **Copy summary** gives a few lines for a deck. Visits are counted on the live site only (`LIVE_HOSTS` in `src/lib/site.ts`), without cookies: the server hashes the network address and browser with a salt that changes every day, never stores the address, and leaves out bots and admins. Example accounts and the team are left out of every count. Add `?ref=<name>` to links you share (posters, emails, the pitch deck) to see them as a source.
@@ -150,6 +156,8 @@ scripts/images/              sources for the link preview (og.png) and home-scre
 The link preview points at `https://localroot.ca/og.png` (set in `index.html`). Change it there if the live address changes.
 
 ## Before the pilot
+
+- **Backups.** The Supabase project is on the free plan, which keeps no backups. Before the first real seller's orders, move it to Supabase Pro (daily backups kept 7 days) or start a regular copy of the database. Admin shows this reminder once a real seller is approved.
 
 - The map uses OpenFreeMap (free, no key, no usage cap, but no uptime guarantee). If the pilot needs one, self-host the tiles or move to a paid provider.
 - Set `checks.demo_skip_photo_place` and `demo.nightly_reset` to `false` in `supabase/thresholds.sql` once the example sellers are no longer needed. The morning reset only replaces example data, so real sellers are safe either way.

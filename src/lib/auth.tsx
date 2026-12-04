@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
 import { isConfigured, supabase } from './supabase'
+import { setErrorReportToken } from './errors'
 import type { Profile, Seller, SellerLocation } from './types'
 
 interface Me {
@@ -26,6 +27,8 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<void>
   /** `next` is where the confirmation link lands, if email confirmation is switched on. */
   signUp: (email: string, password: string, fullName: string, phone: string, next?: string) => Promise<{ needsConfirm: boolean }>
+  /** Sends the confirm-your-email link again. */
+  resendConfirmation: (email: string, next?: string) => Promise<void>
   signOut: () => Promise<void>
   /** Emails a link that opens /reset-password signed in. */
   requestPasswordReset: (email: string) => Promise<void>
@@ -35,6 +38,16 @@ interface AuthState {
 }
 
 const Ctx = createContext<AuthState | null>(null)
+
+/** Where the confirm-your-email link lands: sign-in, which sends the person on to `next`. */
+const confirmLanding = (next?: string) => window.location.origin + '/signin?confirmed=1' + (next ? `&next=${encodeURIComponent(next)}` : '')
+
+/** Supabase's limits on account emails, in plain words. */
+function emailLimitText(message: string) {
+  if (/email rate limit/i.test(message)) return 'Local Root has sent a lot of account emails in the last hour. Try again in a few minutes.'
+  if (/security purposes|only request this after/i.test(message)) return 'We just sent you an email. Wait a minute before asking for another.'
+  return null
+}
 
 async function loadMe(userId: string): Promise<Me> {
   const [p, s] = await Promise.all([
@@ -71,6 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     return () => data.subscription.unsubscribe()
   }, [])
+
+  // Error reports say whose account hit a problem.
+  useEffect(() => setErrorReportToken(session?.access_token ?? null), [session])
 
   const userId = session?.user.id ?? null
   const me = useQuery({
@@ -111,23 +127,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
           options: {
             data: { full_name: fullName.trim(), phone: phone.trim() },
-            emailRedirectTo: window.location.origin + '/signin' + (next ? `?next=${encodeURIComponent(next)}` : ''),
+            emailRedirectTo: confirmLanding(next),
           },
         })
         if (error) {
+          const limit = emailLimitText(error.message)
+          if (limit) throw new Error(limit)
           if (/already registered|already been registered|already exists/i.test(error.message))
             throw new Error('There’s already a Local Root account with this email. Sign in instead, or reset your password.')
           if (/password/i.test(error.message) && /(short|least|weak)/i.test(error.message)) throw new Error('Choose a longer password: at least 8 characters.')
           if (/rate limit|too many/i.test(error.message)) throw new Error('Too many sign-ups from this network just now. Wait a few minutes and try again.')
           throw error
         }
-        // With confirmation off, Supabase returns a user with no identities when the email is taken.
+        // Supabase returns a user with no identities when the email is already taken.
         if (data.user && !data.user.identities?.length) throw new Error('There’s already a Local Root account with this email. Sign in instead, or reset your password.')
         return { needsConfirm: !data.session }
       },
+      async resendConfirmation(email, next) {
+        const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: confirmLanding(next) } })
+        if (error) throw new Error(emailLimitText(error.message) ?? error.message)
+      },
       async requestPasswordReset(email) {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/reset-password' })
-        if (error) throw error
+        if (error) throw new Error(emailLimitText(error.message) ?? error.message)
       },
       async updatePassword(password) {
         const { error } = await supabase.auth.updateUser({ password })

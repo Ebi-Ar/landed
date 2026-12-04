@@ -1,5 +1,5 @@
 /**
- * Label lookup API: GET /api/label?code=LD-XXXXXX&d=<device id>
+ * Label lookup API: GET /api/label?code=LR-XXXXXX&d=<device id>
  *
  * Runs on the server (Vercel edge). It is the only caller of the
  * lookup_label database function, using the service-role key, which never
@@ -63,9 +63,21 @@ export default async function handler(req: Request): Promise<Response> {
   const headers: Record<string, string> = { apikey: key, 'content-type': 'application/json' }
   if (!key.startsWith('sb_')) headers.authorization = `Bearer ${key}`
 
+  const rest = base.replace(/\/$/, '') + '/rest/v1/rpc/'
+  // The database answered with an error: put it in Admin → Errors. Never blocks the answer.
+  const report = (message: string) =>
+    fetch(rest + 'report_error', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ p_kind: 'server', p_message: message.slice(0, 500), p_path: '/api/label' }),
+    }).catch(() => undefined)
+
   try {
-    const r = await fetch(`${base.replace(/\/$/, '')}/rest/v1/rpc/lookup_label`, { method: 'POST', headers, body: JSON.stringify(body) })
-    if (!r.ok) return json({ status: 'error', code, message: 'Couldn’t reach Local Root. Try again in a moment.' }, 502)
+    const r = await fetch(rest + 'lookup_label', { method: 'POST', headers, body: JSON.stringify(body) })
+    if (!r.ok) {
+      await report(`Label lookup failed (${r.status}): ${(await r.text().catch(() => '')).slice(0, 300)}`)
+      return json({ status: 'error', code, message: 'Couldn’t reach Local Root. Try again in a moment.' }, 502)
+    }
     return json(await r.json())
   } catch {
     return json({ status: 'error', code, message: 'Couldn’t reach Local Root. Try again in a moment.' }, 502)

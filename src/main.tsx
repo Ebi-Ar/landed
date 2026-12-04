@@ -1,6 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { installErrorReporting } from './lib/errors'
+
+installErrorReporting()
 
 const root = createRoot(document.getElementById('root')!)
 

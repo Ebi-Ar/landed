@@ -5,7 +5,7 @@ export const SITE = {
   region: 'New Brunswick, Canada',
   year: 2026,
   /** Shown as "Last updated" on the privacy policy and terms. */
-  legalUpdated: 'December 2, 2026',
+  legalUpdated: 'December 3, 2026',
   /** The live address. QR labels and emails link here. */
   url: 'https://localroot.ca',
 }

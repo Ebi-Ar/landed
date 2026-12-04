@@ -1,0 +1,18 @@
+# Local Root: https://localroot.ca
+User-agent: *
+Allow: /
+# Account and team pages, and the label pages (every opening of a label counts
+# as a scan, and crawlers would set off the copied-label checks).
+Disallow: /l/
+Disallow: /api/
+Disallow: /admin
+Disallow: /sell
+Disallow: /account
+Disallow: /orders
+Disallow: /signin
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /start
+
+Sitemap: https://localroot.ca/sitemap.xml

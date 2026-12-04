@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 import { useToast } from '@/lib/toast'
 
 export default function SignUp() {
-  const { signUp } = useAuth()
+  const { signUp, resendConfirmation } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
   const [params] = useSearchParams()
@@ -21,12 +21,26 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
+  const [resent, setResent] = useState(false)
+  const to = role === 'sell' ? '/sell/join' : params.get('next') || '/shop'
+
+  async function resend() {
+    setBusy(true)
+    setError(null)
+    try {
+      await resendConfirmation(email, to)
+      setResent(true)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function submit() {
     setBusy(true)
     setError(null)
     try {
-      const to = role === 'sell' ? '/sell/join' : params.get('next') || '/shop'
       const { needsConfirm } = await signUp(email, password, name, phone, to)
       if (needsConfirm) setSent(true)
       else {
@@ -46,9 +60,22 @@ export default function SignUp() {
         <div>
           <h1>Check your email</h1>
           <p className="sub">
-            We sent a link to <b className="text-ink">{email}</b>. Open it on this device to finish signing up{role === 'sell' ? ', then set up your seller account' : ''}.
+            We sent a link to <b className="text-ink">{email}</b>. Open it to confirm your email and finish signing up{role === 'sell' ? ', then set up your seller account' : ''}.
+            The link works for an hour.
           </p>
         </div>
+        {error && <Alert tone="bad">{error}</Alert>}
+        {resent ? (
+          <Alert tone="info">Sent again. Check your spam folder too.</Alert>
+        ) : (
+          <p className="small m-0">
+            Nothing after a few minutes? Check your spam folder, or{' '}
+            <button type="button" className="link text-[length:inherit]!" disabled={busy} onClick={resend}>
+              send it again
+            </button>
+            .
+          </p>
+        )}
         <Link className="btn alt" to="/signin">
           Back to sign in
         </Link>

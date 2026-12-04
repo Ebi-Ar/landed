@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BadgeCheck } from 'lucide-react'
 import { Logo } from '@/components/Logo'
@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/supabase'
 import { useTitle } from '@/lib/title'
+import { useToast } from '@/lib/toast'
 
 /** Sign-in and sign-up frame: the form on the left, a brand panel on the right on laptops. */
 export function AuthFrame({ children, title }: { children: ReactNode; title?: string }) {
@@ -44,21 +45,55 @@ export function AuthFrame({ children, title }: { children: ReactNode; title?: st
 }
 
 export default function SignIn() {
-  const { signIn } = useAuth()
+  const { signIn, ready, userId, resendConfirmation } = useAuth()
   const navigate = useNavigate()
+  const toast = useToast()
   const [params] = useSearchParams()
-  const next = params.get('next') || '/shop'
+  const raw = params.get('next') || '/shop'
+  const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/shop'
+  const confirmed = params.get('confirmed') === '1'
+  // A confirm-your-email link that has expired or was used comes back with the reason after the #.
+  const [linkError] = useState(() => {
+    const h = new URLSearchParams(window.location.hash.slice(1))
+    return Boolean(h.get('error_description') || h.get('error_code') || params.get('error_description'))
+  })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [resent, setResent] = useState<string | null>(null)
+
+  // Signed in already, for example by the confirm-your-email link: go on.
+  useEffect(() => {
+    if (!ready || !userId) return
+    if (confirmed) toast('Email confirmed. Welcome to Local Root')
+    navigate(next, { replace: true })
+  }, [ready, userId, confirmed, next, navigate, toast])
 
   async function submit() {
     setBusy(true)
     setError(null)
+    setResent(null)
     try {
       await signIn(email, password)
-      navigate(next.startsWith('/') ? next : '/shop', { replace: true })
+      navigate(next, { replace: true })
+    } catch (err) {
+      const m = errorMessage(err)
+      setUnconfirmed(/confirm your email/i.test(m))
+      setError(m)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resend() {
+    if (!email.trim()) return setError('Type your email above, then send the link again.')
+    setBusy(true)
+    setError(null)
+    try {
+      await resendConfirmation(email, next)
+      setResent(email.trim())
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -92,10 +127,25 @@ export default function SignIn() {
           </span>
           <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
+        {linkError && !error && !resent && (
+          <Alert tone="warn" title="That email link has expired or was already used">
+            If you already confirmed your email, just sign in. If not, type your email and send a new link.
+          </Alert>
+        )}
         {error && <Alert tone="bad">{error}</Alert>}
+        {resent && (
+          <Alert tone="info">
+            We sent a new link to <b>{resent}</b>. Open it to finish signing up. Check your spam folder too.
+          </Alert>
+        )}
         <button className="btn" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+        {(unconfirmed || linkError) && !resent && (
+          <button type="button" className="btn alt" disabled={busy} onClick={resend}>
+            Send me a new confirmation link
+          </button>
+        )}
       </form>
       <p className="m-0 text-center text-[15px] text-muted">
         New to Local Root? <Link to={`/signup?next=${encodeURIComponent(next)}`}>Create an account</Link>

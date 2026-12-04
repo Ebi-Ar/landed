@@ -675,4 +675,87 @@ do $$ begin
   assert private.email_html('Hi', array['x']) like '%Reply to this email%', 'emails invite replies';
 end $$;
 
+-- ================================================================ error reports
+select pg_temp.login(null);
+set role anon;
+do $$
+declare i int;
+begin
+  perform set_config('request.headers', '{"user-agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1","x-forwarded-for":"203.0.113.9"}', false);
+  perform public.report_error('crash', 'Cannot read properties of undefined (reading ''price'')', 'TypeError: at Shop-Db3WldtX.js:1:200',
+                              '/b/30000000-0000-4000-8000-000000000001?x=1#top', 'abc1234');
+  perform public.report_error('crash', 'Cannot read   properties of undefined (reading ''price'')', null,
+                              '/b/30000000-0000-4000-8000-000000000002', 'abc1234');
+  perform public.report_error('promise', 'Failed to fetch dynamically imported module: https://localroot.ca/assets/Shop-Db3WldtX.js', null, '/shop', 'abc1234');
+  perform public.report_error('promise', 'Failed to fetch dynamically imported module: https://localroot.ca/assets/Shop-Zq81Kd0a.js', null, '/shop', 'def5678');
+  perform public.report_error('error', 'Label code LR-8F3K2Q broke', null, '/l/LR-8F3K2Q', null);
+  perform public.report_error('nonsense', 'Odd kind', null, '/', null);
+  -- Not ours: browser extensions, the browser itself, empty reports.
+  perform public.report_error('error', 'ResizeObserver loop completed with undelivered notifications.', null, '/shop', null);
+  perform public.report_error('error', 'x is not defined', 'at chrome-extension://abc/content.js:1:1', '/shop', null);
+  perform public.report_error('error', '   ', null, '/shop', null);
+  perform set_config('request.headers', '{"user-agent":"Googlebot/2.1","x-forwarded-for":"66.249.66.1"}', false);
+  perform public.report_error('error', 'From a crawler', null, '/', null);
+  -- 30 an hour from one network and browser.
+  perform set_config('request.headers', '{"user-agent":"Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36","x-forwarded-for":"198.51.100.20"}', false);
+  for i in 1..31 loop
+    perform public.report_error('error', 'Flood ' || chr(64 + i), null, '/flood', null);
+  end loop;
+  perform pg_temp.expect_error('select * from private.error_reports', '%permission denied%');
+  perform pg_temp.expect_error('select public.admin_errors()', '%permission denied%');
+  perform pg_temp.expect_error('select public.admin_set_error_fixed(1)', '%permission denied%');
+end $$;
+reset role;
+do $$ begin
+  assert (select hits from private.error_reports where message like 'Cannot read properties%') = 2, 'same problem counted on one row';
+  assert (select path = '/b/:id' and browser = 'Safari on iPhone' and mobile and release = 'abc1234' and stack like 'TypeError%'
+            from private.error_reports where message like 'Cannot read properties%'), 'page without ids, browser named';
+  assert (select hits from private.error_reports where message like 'Failed to fetch dynamically%') = 2, 'file versions don’t split a problem';
+  assert exists (select 1 from private.error_reports where path = '/l/:code'), 'label codes left out of the page';
+  assert exists (select 1 from private.error_reports where message = 'Odd kind' and kind = 'error'), 'unknown kinds become error';
+  assert not exists (select 1 from private.error_reports where message ~* '(ResizeObserver|not defined|crawler)' or message = ''), 'noise skipped';
+  assert (select count(*) from private.error_reports where path = '/flood') = 30, '30 an hour from one visitor';
+  assert (select browser from private.error_reports where path = '/flood' limit 1) = 'Chrome on Android', 'Chrome on Android';
+  assert not exists (select 1 from private.error_reports where message like '%203.0.113%' or stack like '%203.0.113%'), 'no address stored';
+end $$;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- buyer
+set role authenticated;
+do $$ begin
+  perform set_config('request.headers', '{"user-agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Chrome/130.0 Safari/537.36"}', false);
+  perform public.report_error('server', '[42883] function public.missing() does not exist', null, '/orders', null);
+  perform pg_temp.expect_error('select public.admin_errors()', '%Local Root team%');
+  perform pg_temp.expect_error('select public.admin_set_error_fixed(1)', '%Local Root team%');
+end $$;
+reset role;
+do $$ begin
+  assert (select user_id = '10000000-0000-4000-8000-000000000001' and browser = 'Chrome on Mac' and not mobile
+            from private.error_reports where kind = 'server'), 'signed-in account kept';
+end $$;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+do $$
+declare
+  r jsonb;
+  v_id bigint;
+begin
+  r := public.admin_errors();
+  assert (r ->> 'open')::int = 35 and (r ->> 'fixed')::int = 0, 'open count: ' || (r - 'list')::text;
+  assert r -> 'list' -> 0 ->> 'kind' = 'server' and r -> 'list' -> 0 ->> 'who' = 'Sam Gallant', 'newest first, with the account: ' || (r -> 'list' -> 0)::text;
+  v_id := (r -> 'list' -> 0 ->> 'id')::bigint;
+  perform public.admin_set_error_fixed(v_id);
+  r := public.admin_errors(true);
+  assert (r ->> 'fixed')::int = 1 and (r -> 'list' -> 0 ->> 'id')::bigint = v_id, 'moved to fixed';
+  perform pg_temp.expect_error('select public.admin_set_error_fixed(-1)', '%isn’t there any more%');
+  -- It happens again: back to open.
+  perform public.report_error('server', '[42883] function public.missing() does not exist', null, '/orders', null);
+  r := public.admin_errors();
+  assert (r ->> 'fixed')::int = 0 and (r -> 'list' -> 0 ->> 'id')::bigint = v_id and (r -> 'list' -> 0 ->> 'hits')::int = 2, 'came back after the fix';
+end $$;
+reset role;
+do $$ begin
+  assert exists (select 1 from private.admin_log where action = 'error_fixed'), 'marking fixed is logged';
+end $$;
+
 select 'security and flow checks passed' as result;

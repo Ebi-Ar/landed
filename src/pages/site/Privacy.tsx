@@ -49,6 +49,12 @@ export default function Privacy() {
         If you report a price, we store the food, the price, whether you bought, sold or saw it, the place if you add one, and your account, so the Local Root team
         can remove bad reports. The Price Index shows only ranges, never who reported a price.
       </p>
+      <h3>Error reports</h3>
+      <p>
+        If something breaks while you use Local Root, for example a screen fails to load, the site sends us a short error report so we can fix it. It contains
+        the error message and technical details, the page (without codes or ids), your browser’s name, whether you’re on a phone, the site version and, if you’re
+        signed in, your account. It never includes your network address or location.
+      </p>
       <h3>On your device</h3>
       <p>
         Local Root stores your sign-in session, the town you measure distances from, and a random device id used for label checks in your browser’s local storage.
@@ -62,6 +68,7 @@ export default function Privacy() {
         <li>To work out the Local Root Price Index from sales and price reports, shown only as ranges, never tied to a person.</li>
         <li>To send emails about your orders and your account, such as order updates, seller approvals and password resets.</li>
         <li>To keep Local Root secure, including limiting how often sign-ups, orders and label lookups can be made.</li>
+        <li>To find and fix problems on the site, from error reports.</li>
         <li>To count visits and sign-ups, only as totals, so we know whether Local Root is useful.</li>
       </ul>
 
@@ -76,7 +83,8 @@ export default function Privacy() {
       <h2>How long we keep it</h2>
       <p>
         We keep your account information while your account is open. Orders and batch records are kept for as long as sellers may need them for their own
-        records and food safety rules. Label scan records contain no personal information and are kept to detect copied labels. When you delete your account, we
+        records and food safety rules. Label scan records contain no personal information and are kept to detect copied labels. Error reports are deleted 90 days
+        after the problem was last seen. When you delete your account, we
         delete or anonymize your personal information unless the law requires us to keep it.
       </p>
 

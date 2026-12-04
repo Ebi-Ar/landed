@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mail, Send } from 'lucide-react'
-import { Alert, ErrorNote, Loading } from '@/components/ui'
+import { Alert, Chips, ErrorNote, Loading } from '@/components/ui'
 import { useCatalog } from '@/lib/queries'
 import { money, whenText } from '@/lib/format'
 import { errorMessage, supabase } from '@/lib/supabase'
@@ -114,6 +114,7 @@ const KIND_NAME: Record<string, string> = {
   team_application: 'New application (team)',
   team_message: 'New message (team)',
   team_reply: 'Answer from Admin',
+  error_note: 'New error (team)',
   test: 'Test email',
 }
 
@@ -273,5 +274,158 @@ export function EmailSettings() {
         </ul>
       </div>
     </div>
+  )
+}
+
+interface ErrorReport {
+  id: number
+  kind: 'crash' | 'error' | 'promise' | 'server'
+  message: string
+  stack: string | null
+  path: string | null
+  release: string | null
+  browser: string | null
+  mobile: boolean
+  hits: number
+  first_seen: string
+  last_seen: string
+  resolved_at: string | null
+  who: string | null
+}
+
+const ERROR_KIND: Record<ErrorReport['kind'], string> = {
+  crash: 'Screen crashed',
+  error: 'Script error',
+  promise: 'Script error',
+  server: 'Server error',
+}
+
+/** Admin → Errors: problems people hit on the live site, one card per problem. */
+export function ErrorReports() {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const [show, setShow] = useState<'open' | 'fixed'>('open')
+  const q = useQuery({
+    queryKey: ['admin', 'errors', show],
+    queryFn: () => rpc<{ open: number; fixed: number; list: ErrorReport[] }>('admin_errors', { p_fixed: show === 'fixed' }),
+    refetchInterval: 30_000,
+  })
+  const mark = useMutation({
+    mutationFn: ({ id, fixed }: { id: number; fixed: boolean }) => rpc('admin_set_error_fixed', { p_id: id, p_fixed: fixed }),
+    onSuccess: (_d, v) => {
+      toast(v.fixed ? 'Marked fixed. If it happens again, it comes back here.' : 'Moved back to open')
+      qc.invalidateQueries({ queryKey: ['admin', 'errors'] })
+    },
+  })
+  if (q.isLoading) return <Loading />
+  if (q.error) return <ErrorNote error={q.error} />
+  const { open, fixed, list } = q.data!
+  return (
+    <div className="flex flex-col gap-2.5">
+      <p className="small m-0">
+        The live site reports here when a screen crashes, a script fails, or a server function gives an error nobody expected. The same problem on the same page
+        is counted on one card. The team gets an email the first time a new problem shows up (at most 5 a day). Mark it fixed once the fix is live; if it happens
+        again, it comes back.
+      </p>
+      <Chips<'open' | 'fixed'>
+        label="Which errors"
+        value={show}
+        onChange={setShow}
+        options={[
+          ['open', `Open (${open})`],
+          ['fixed', `Fixed (${fixed})`],
+        ]}
+      />
+      {mark.error && <Alert tone="bad">{errorMessage(mark.error)}</Alert>}
+      {!list.length && <p className="sub">{show === 'open' ? 'No open errors. Nothing has gone wrong that the site could see.' : 'Nothing marked fixed yet.'}</p>}
+      {list.map((e) => (
+        <div key={e.id} className="card">
+          <div className="flex items-start justify-between gap-2">
+            <b className="min-w-0 break-words">{e.message}</b>
+            <span className={`badge flex-none ${e.kind === 'crash' || e.kind === 'server' ? 'bad' : 'warn'}`}>{ERROR_KIND[e.kind]}</span>
+          </div>
+          <dl className="kv">
+            <dt>How often</dt>
+            <dd>
+              {e.hits === 1 ? 'Once' : `${e.hits} times`} · last {whenText(e.last_seen)}
+              {e.hits > 1 ? ` · first ${whenText(e.first_seen)}` : ''}
+            </dd>
+            <dt>Page</dt>
+            <dd className="mono">{e.path ?? '–'}</dd>
+            <dt>Browser</dt>
+            <dd>{[e.browser ?? 'Unknown', e.mobile ? 'phone' : null].filter(Boolean).join(' · ')}</dd>
+            {e.who && (
+              <>
+                <dt>Signed in as</dt>
+                <dd>{e.who}</dd>
+              </>
+            )}
+            {e.release && (
+              <>
+                <dt>Version</dt>
+                <dd className="mono">{e.release}</dd>
+              </>
+            )}
+          </dl>
+          {e.stack && (
+            <details>
+              <summary className="small cursor-pointer">Technical details</summary>
+              <pre className="mono mt-2 max-h-64 overflow-auto rounded-lg bg-bg p-2 text-[12px] whitespace-pre-wrap">{e.stack}</pre>
+            </details>
+          )}
+          <button className="btn sm alt w-fit!" disabled={mark.isPending} onClick={() => mark.mutate({ id: e.id, fixed: !e.resolved_at })}>
+            {e.resolved_at ? 'Not fixed after all' : 'Mark fixed'}
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const BACKUP_LATER = 'lr-backup-reminder-until'
+
+/**
+ * Shown at the top of Admin once a real (not example) seller is approved: the
+ * free Supabase plan keeps no backups, so real sellers' data needs one. "Remind
+ * me in a week" hides it on this device for 7 days; it comes back after that.
+ */
+export function RealSellerReminder() {
+  const q = useQuery({
+    queryKey: ['admin', 'real-sellers'],
+    queryFn: async () => {
+      const { count, error } = await supabase.from('sellers').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('is_sample', false)
+      if (error) throw error
+      return count ?? 0
+    },
+  })
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return Number(localStorage.getItem(BACKUP_LATER) || 0) > Date.now()
+    } catch {
+      return false
+    }
+  })
+  if (!q.data || hidden) return null
+  return (
+    <Alert tone="warn" title={q.data === 1 ? 'Your first real seller is approved: set up backups' : `${q.data} real sellers are approved: set up backups`}>
+      Supabase’s free plan keeps no backups, so if the database is lost, real sellers’ accounts, labels and orders go with it. Before their first orders, move the
+      project to Supabase Pro (about US$25 a month, with a daily backup kept for 7 days) or start a regular copy of the database. Also decide when to turn off
+      the demo: the example sign-ins on /try, the 6 a.m. reset and the Preview banner (see “Before the pilot” in the README).
+      <br />
+      <button
+        type="button"
+        className="link mt-1 text-[length:inherit]!"
+        onClick={() => {
+          try {
+            localStorage.setItem(BACKUP_LATER, String(Date.now() + 7 * 24 * 3600 * 1000))
+          } catch {
+            // private browsing: it just shows again next time
+          }
+          setHidden(true)
+        }}
+      >
+        Remind me in a week
+      </button>
+    </Alert>
   )
 }

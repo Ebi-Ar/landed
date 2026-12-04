@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { reportServerError } from './errors'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined
@@ -26,6 +27,7 @@ export function photoUrl(path: string | null | undefined) {
 export function errorMessage(e: unknown, fallback = 'Something went wrong. Try again.') {
   if (!e) return fallback
   if (typeof e === 'string') return e
+  reportServerError(e)
   const m = (e as { message?: string }).message
   if (!m) return fallback
   if (/failed to fetch|network/i.test(m)) return 'No connection. Check your signal and try again.'

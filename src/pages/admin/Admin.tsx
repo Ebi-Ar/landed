@@ -9,12 +9,12 @@ import { useToast } from '@/lib/toast'
 import { money, qtyText, shortDate, whenText } from '@/lib/format'
 import type { Batch, Credential, Flag, LabelRoll, Seller } from '@/lib/types'
 import { useTitle } from '@/lib/title'
-import { EmailSettings, PriceReports } from './AdminExtras'
+import { EmailSettings, ErrorReports, PriceReports, RealSellerReminder } from './AdminExtras'
 
 const Traction = lazy(() => import('./Traction'))
 
-type Tab = 'traction' | 'sellers' | 'messages' | 'held' | 'flags' | 'rolls' | 'reports' | 'email' | 'demo'
-const TABS: Tab[] = ['traction', 'sellers', 'messages', 'held', 'flags', 'rolls', 'reports', 'email', 'demo']
+type Tab = 'traction' | 'sellers' | 'messages' | 'errors' | 'held' | 'flags' | 'rolls' | 'reports' | 'email' | 'demo'
+const TABS: Tab[] = ['traction', 'sellers', 'messages', 'errors', 'held', 'flags', 'rolls', 'reports', 'email', 'demo']
 
 /** Admin opens on ?tab=… when a link (say, in a note to the team) names one. */
 function startTab(): Tab {
@@ -64,7 +64,8 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>(startTab)
   return (
     <>
-      <PageTitle title="Admin" sub="See traction, approve sellers, answer messages, issue label rolls, review held batches, copied labels and price reports. Every action is logged." />
+      <PageTitle title="Admin" sub="See traction, approve sellers, answer messages, check errors, issue label rolls, review held batches, copied labels and price reports. Every action is logged." />
+      <RealSellerReminder />
       <Chips<Tab>
         label="Admin sections"
         value={tab}
@@ -73,6 +74,7 @@ export default function Admin() {
           ['traction', 'Traction'],
           ['sellers', 'Sellers'],
           ['messages', 'Messages'],
+          ['errors', 'Errors'],
           ['held', 'Held batches'],
           ['flags', 'Flags'],
           ['rolls', 'Labels'],
@@ -88,6 +90,7 @@ export default function Admin() {
       )}
       {tab === 'sellers' && <Sellers />}
       {tab === 'messages' && <Messages />}
+      {tab === 'errors' && <ErrorReports />}
       {tab === 'held' && <Held />}
       {tab === 'flags' && <Flags />}
       {tab === 'rolls' && <Rolls />}

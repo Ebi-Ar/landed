@@ -1229,6 +1229,22 @@
   outline: 3px solid var(--tide);
   outline-offset: 2px;
 }
+.landed-drop {
+  cursor: grab;
+  filter: drop-shadow(0 2px 3px rgba(15, 42, 51, 0.35));
+}
+.landed-drop:active {
+  cursor: grabbing;
+}
+/* A form field that still needs filling in. */
+.field [aria-invalid='true'] {
+  border-color: var(--bad);
+}
+.need {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--bad);
+}
 .landed-you {
   width: 14px;
   height: 14px;

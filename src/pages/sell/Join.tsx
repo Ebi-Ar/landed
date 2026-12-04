@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Anchor, Sprout, Tractor } from 'lucide-react'
 import { PendingNote } from '@/components/PendingNote'
-import { PinFields, type PinDraft } from '@/components/PinFields'
+import { PinFields, pinProblems, type PinDraft } from '@/components/PinFields'
 import { ProductIcon } from '@/components/ProductIcon'
 import { byFoodGroup } from '@/lib/format'
 import { Alert, Loading, PageTitle, Switch } from '@/components/ui'
@@ -39,6 +39,8 @@ export default function Join() {
   const [pinType, setPinType] = useState<'exact' | 'pickup'>('pickup')
   const [pin, setPin] = useState<PinDraft>({ place_name: '', area_label: '', hours_text: '', lat: null, lng: null })
   const [origin, setOrigin] = useState('')
+  // After a first try to send, missing fields are marked (and unmarked as they're filled in).
+  const [tried, setTried] = useState(false)
 
   useEffect(() => {
     setDisplayName((v) => v || auth.profile?.full_name || '')
@@ -54,6 +56,31 @@ export default function Join() {
     .map((s) => ({ product: products.data?.find((p) => p.slug === s), areas: seasonAreas(s, seasons.data ?? []) }))
     .filter((x) => x.product && x.areas.length && catalogue.some((p) => p.slug === x.product!.slug))
   const landChosen = chosen.filter((s) => products.data?.find((p) => p.slug === s)?.category === 'land')
+
+  /** What's still missing, in the order it appears on the page. */
+  const problems = () => {
+    const out: Array<{ field: string; text: string }> = []
+    if (!displayName.trim()) out.push({ field: 'name', text: 'Add the name buyers will see' })
+    if (!business.trim()) out.push({ field: 'business', text: sea && !land ? 'Add your boat or business name' : 'Add your farm or business name' })
+    if (!phone.trim()) out.push({ field: 'phone', text: 'Add your phone number' })
+    const numbers = [...(sea ? [licence, vessel, lease] : []), ...(land ? [farmReg] : [])]
+    if (!numbers.some((n) => n.trim()))
+      out.push({ field: 'credentials', text: land && !sea ? 'Add your farm registration number' : 'Add at least one licence or registration number' })
+    if (!chosen.some((s) => catalogue.some((p) => p.slug === s))) out.push({ field: 'products', text: 'Pick what you sell' })
+    for (const { product: p } of areaChoices) if (!areas[p!.slug]) out.push({ field: `area.${p!.slug}`, text: `Pick your ${p!.short_name.toLowerCase()} fishing area` })
+    for (const x of pinProblems(pin, pinType === 'exact')) out.push({ field: `pin.${x.field}`, text: x.text })
+    return out
+  }
+  const missing = tried ? problems() : []
+  const need = (field: string) => missing.find((m) => m.field === field)?.text
+
+  /** Scrolls to a field and puts the cursor in it. */
+  const goTo = (field: string) => {
+    const el = document.querySelector<HTMLElement>(`[data-field="${field}"]`)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.querySelector<HTMLElement>('input, select, textarea, button')?.focus({ preventScroll: true })
+  }
 
   const submit = useMutation({
     mutationFn: async () => {
@@ -111,8 +138,12 @@ export default function Join() {
       <PageTitle title="Sell on Local Root" sub="Tell us who you are and what you sell. The Local Root team checks your licence or farm registration, then you can list." />
       <form
         className="flex flex-col gap-3"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault()
+          setTried(true)
+          const now = problems()
+          if (now.length) return goTo(now[0].field)
           submit.mutate()
         }}
       >
@@ -136,21 +167,24 @@ export default function Join() {
 
         <div className="card">
           <h2>About you</h2>
-          <label className="field">
-            Name buyers will see
-            <input required value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Marc Leblanc" />
+          <label className="field" data-field="name">
+            Your name, as buyers will see it
+            <input required aria-invalid={!!need('name')} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Marc Leblanc" />
+            {need('name') && <span className="need">{need('name')}</span>}
           </label>
-          <label className="field">
+          <label className="field" data-field="business">
             {sea && !land ? 'Boat or business name' : 'Farm or business name'}
-            <input required value={business} onChange={(e) => setBusiness(e.target.value)} placeholder={sea && !land ? 'e.g. Boat: Marie-Claire II' : 'e.g. Ouellette Family Farm'} />
+            <input required aria-invalid={!!need('business')} value={business} onChange={(e) => setBusiness(e.target.value)} placeholder={sea && !land ? 'e.g. Boat: Marie-Claire II' : 'e.g. Ouellette Family Farm'} />
+            {need('business') && <span className="need">{need('business')}</span>}
           </label>
           <label className="field">
             A line about you <span className="font-normal text-muted">(optional)</span>
             <input value={story} onChange={(e) => setStory(e.target.value)} placeholder="e.g. Fishing out of Shediac for 22 years" />
           </label>
-          <label className="field">
+          <label className="field" data-field="phone">
             Phone
-            <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(506) 555-0100" />
+            <input required type="tel" aria-invalid={!!need('phone')} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(506) 555-0100" />
+            {need('phone') && <span className="need">{need('phone')}</span>}
           </label>
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -161,9 +195,10 @@ export default function Join() {
           </div>
         </div>
 
-        <div className="card">
+        <div className="card" data-field="credentials">
           <h2>Licences and registration</h2>
-          <p className="small m-0">Only you and the Local Root team see these.</p>
+          <p className="small m-0">Fill in at least one. Only you and the Local Root team see these.</p>
+          {need('credentials') && <span className="need">{need('credentials')}</span>}
           {sea && (
             <>
               <label className="field">
@@ -188,8 +223,9 @@ export default function Join() {
           )}
         </div>
 
-        <div className="card">
+        <div className="card" data-field="products">
           <h2>Products</h2>
+          {need('products') && <span className="need">{need('products')}</span>}
           {byFoodGroup(catalogue, (p) => p.food_group).map((g) => (
             <div key={g.group} className="flex flex-col gap-1.5">
               <span className="small font-semibold">{g.name}</span>
@@ -210,9 +246,9 @@ export default function Join() {
             <h2>Fishing area</h2>
             <p className="small m-0">The season depends on where you fish, so each batch is checked against your area’s season.</p>
             {areaChoices.map(({ product: p, areas: list }) => (
-              <label key={p!.slug} className="field">
+              <label key={p!.slug} className="field" data-field={`area.${p!.slug}`}>
                 {p!.short_name} fishing area
-                <select required value={areas[p!.slug] ?? ''} onChange={(e) => setAreas((x) => ({ ...x, [p!.slug]: e.target.value }))}>
+                <select required aria-invalid={!!need(`area.${p!.slug}`)} value={areas[p!.slug] ?? ''} onChange={(e) => setAreas((x) => ({ ...x, [p!.slug]: e.target.value }))}>
                   <option value="" disabled>
                     Pick your area
                   </option>
@@ -222,6 +258,7 @@ export default function Join() {
                     </option>
                   ))}
                 </select>
+                {need(`area.${p!.slug}`) && <span className="need">{need(`area.${p!.slug}`)}</span>}
               </label>
             ))}
           </div>
@@ -267,7 +304,7 @@ export default function Join() {
               </span>
             </button>
           </div>
-          <PinFields value={pin} onChange={setPin} exact={pinType === 'exact'} />
+          <PinFields value={pin} onChange={setPin} exact={pinType === 'exact'} problems={tried ? pinProblems(pin, pinType === 'exact') : []} />
           <label className="field">
             {sea && !land ? 'Where you usually fish' : 'Where you grow'} <span className="font-normal text-muted">(shown on labels)</span>
             <input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder={sea && !land ? 'e.g. Lobster Fishing Area 25, Northumberland Strait' : 'e.g. Gallant Gardens, Dieppe'} />
@@ -287,7 +324,20 @@ export default function Join() {
           </div>
         )}
 
-        {submit.error && <Alert tone="bad">{errorMessage(submit.error)}</Alert>}
+        {missing.length > 0 && (
+          <Alert tone="bad" title="Still to fill in">
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {missing.map((m) => (
+                <li key={m.field}>
+                  <button type="button" className="link text-left" onClick={() => goTo(m.field)}>
+                    {m.text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        )}
+        {submit.error && !missing.length && <Alert tone="bad">{errorMessage(submit.error)}</Alert>}
         <button className="btn" disabled={submit.isPending}>
           {submit.isPending ? 'Sending…' : 'Send for approval'}
         </button>

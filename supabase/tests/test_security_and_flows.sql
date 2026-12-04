@@ -37,7 +37,7 @@ do $$
 declare v int;
 begin
   select count(*) into v from public.seller_directory;           assert v = 6, 'anon sees 6 approved sellers, got ' || v;
-  select count(*) into v from public.batches where status = 'live'; assert v = 10, 'anon sees 10 live batches on September 1, got ' || v;
+  select count(*) into v from public.batches where status = 'live'; assert v = 11, 'anon sees 11 live batches on September 1 (one is seconds), got ' || v;
   select count(*) into v from public.price_index_daily;          assert v > 250, 'anon reads the price index';
   select count(*) into v from public.markets;                    assert v = 2;
   -- Denise has "Show my phone number" off.
@@ -175,7 +175,7 @@ do $$
 declare v int;
 begin
   select count(*) into v from public.batches where status = 'held'; assert v = 0, 'held batches are not public';
-  select count(*) into v from public.batches where status = 'live'; assert v = 11, 'new live batch is public, got ' || v;
+  select count(*) into v from public.batches where status = 'live'; assert v = 12, 'new live batch is public, got ' || v;
   assert (select available_now from public.seller_directory where display_name = 'Marc Leblanc') = false, 'pin outlined for everyone';
   assert (select phone from public.seller_directory where display_name = 'Marc Leblanc') is null, 'phone hidden when switched off';
 end $$;
@@ -316,7 +316,7 @@ do $$
 declare v int; sid uuid := (select id from public.sellers where display_name = 'Nora Gallant');
 begin
   select count(*) into v from public.orders where seller_id in (select id from public.sellers where is_sample);  assert v = 4, 'seed orders restored, got ' || v;
-  select count(*) into v from public.batches where status = 'live' and is_sample; assert v = 10, 'seed batches restored';
+  select count(*) into v from public.batches where status = 'live' and is_sample; assert v = 11, 'seed batches restored (with the seconds apples)';
   assert (select available_now from public.seller_locations l join public.sellers s on s.id = l.seller_id where s.display_name = 'Marc Leblanc'), 'Marc available again';
   assert (select count(*) from public.labels where seller_id = (select id from public.sellers where display_name = 'Marc Leblanc') and status = 'blank') = 50, 'demo roll back to 50';
   assert exists (select 1 from public.sellers where display_name = 'Nora Gallant'), 'real sign-ups keep their seller account';
@@ -1042,6 +1042,65 @@ do $$ begin
   assert exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-000000000001' and seller_id = (select nora from t_follow)),
     'follows of real sellers are untouched';
   assert not exists (select 1 from private.kept_follows), 'nothing left aside';
+end $$;
+
+-- ================================================================ seconds
+-- The example world has seconds apples, listed at about half price.
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  assert (select seconds and price = 3.25 and seconds_note like 'Bruises%' from public.batches where id = '30000000-0000-4000-8000-000000000101'),
+    'the example seconds apples are listed';
+  assert (select count(*) from public.batches where status = 'live' and seconds) = 1, 'one seconds listing in the example world';
+end $$;
+reset role;
+
+-- Lise lists carrots as seconds. The note is trimmed, and kept only for seconds.
+select pg_temp.login('10000000-0000-4000-8000-000000000003');
+set role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.create_batch(p_code => (select code from public.labels where status = 'blank' and batch_id is null order by code limit 1),
+                           p_product => 'carrots', p_qty => 10, p_price => 3, p_pickup => 'pin', p_photo_path => null,
+                           p_photo_taken_at => now(), p_photo_lat => null, p_photo_lng => null,
+                           p_seconds => true, p_seconds_note => '  Odd shapes, same taste  ');
+  assert (select seconds and seconds_note = 'Odd shapes, same taste' from public.batches where id = (r ->> 'batch_id')::uuid), 'seconds batch: ' || r::text;
+  r := public.create_batch(p_code => (select code from public.labels where status = 'blank' and batch_id is null order by code limit 1),
+                           p_product => 'carrots', p_qty => 10, p_price => 6, p_pickup => 'pin', p_photo_path => null,
+                           p_photo_taken_at => now(), p_photo_lat => null, p_photo_lng => null,
+                           p_seconds_note => 'not seconds, so dropped');
+  assert (select not seconds and seconds_note is null from public.batches where id = (r ->> 'batch_id')::uuid), 'not seconds, no note: ' || r::text;
+end $$;
+reset role;
+
+-- A picked-up seconds order comes off the batch but doesn't move the fair price.
+select pg_temp.login('10000000-0000-4000-8000-000000000001');
+set role authenticated;
+do $$
+declare o jsonb;
+begin
+  o := public.place_order('30000000-0000-4000-8000-000000000101', 2, 'pin');
+  perform set_config('test.seconds_order', o ->> 'id', false);
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+do $$
+declare v_id bigint := current_setting('test.seconds_order')::bigint;
+begin
+  perform public.set_order_status(v_id, 'confirmed');
+  perform public.set_order_status(v_id, 'ready');
+  perform public.set_order_status(v_id, 'picked_up');
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.price_points where order_id = current_setting('test.seconds_order')::bigint), 'seconds sales stay out of the fair price';
+  assert (select qty_left from public.batches where id = '30000000-0000-4000-8000-000000000101') = 28, 'the order comes off the seconds batch';
+  -- The reset brings the seconds back with the rest of the example world.
+  perform private.load_sample_world();
+  assert (select qty_left from public.batches where id = '30000000-0000-4000-8000-000000000101') = 30, 'reset restores the seconds apples';
+  assert (select count(*) from public.label_rolls where note = 'Demo roll (seconds)') = 1, 'one seconds roll after a reset';
 end $$;
 
 select 'security and flow checks passed' as result;

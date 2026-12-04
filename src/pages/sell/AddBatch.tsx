@@ -8,7 +8,7 @@ import { PendingNote } from '@/components/PendingNote'
 import { ProductIcon } from '@/components/ProductIcon'
 import { QrScanner } from '@/components/QrScanner'
 import { Sheet } from '@/components/Sheet'
-import { Alert, CheckList } from '@/components/ui'
+import { Alert, CheckList, Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { labelUrl, normalizeCode } from '@/lib/labels'
 import { useBlankLabelCount, useCatalog, usePriceIndex, useProductSeasons, useSellerProducts } from '@/lib/queries'
@@ -61,6 +61,8 @@ export default function AddBatch() {
   const [product, setProduct] = useState<string | null>(null)
   const [qty, setQty] = useState('')
   const [price, setPrice] = useState('')
+  const [seconds, setSeconds] = useState(false)
+  const [secondsNote, setSecondsNote] = useState('')
   const [pickup, setPickup] = useState('pin')
   const [origin, setOrigin] = useState(seller?.default_origin ?? '')
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null)
@@ -118,6 +120,8 @@ export default function AddBatch() {
     setProduct(null)
     setQty('')
     setPrice('')
+    setSeconds(false)
+    setSecondsNote('')
     setPickup('pin')
     setPhoto(null)
     setResult(null)
@@ -177,6 +181,8 @@ export default function AddBatch() {
         p_photo_lng: photo.lng,
         p_origin: origin,
         p_source: null,
+        p_seconds: seconds,
+        p_seconds_note: seconds ? secondsNote : null,
       })
       if (e) throw e
       setResult(data as Result)
@@ -319,12 +325,60 @@ export default function AddBatch() {
                 <input type="number" inputMode="decimal" min="0" step="0.05" value={price} onChange={(e) => setPrice(e.target.value)} />
               </label>
             </div>
-            {sum && (
+            {sum && !seconds && (
               <div className="hint">
                 Fair price nearby: <b>{money(sum.low)}–{money(sum.high)}</b> per {p.unit}, based on {sum.sales} sales and {sum.reports} price reports this week. Most
                 buyers look for a “Fair price” badge.
               </div>
             )}
+            <div className="card gap-3!">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <b>These are seconds</b>
+                  <div className="small">
+                    {p.category === 'sea'
+                      ? 'Just as good, but not pretty: a missing claw, broken shells, odd sizes. Sold for less.'
+                      : 'Just as good to eat, but stores won’t take them: bruises, odd shapes, marks. Sold for less.'}
+                  </div>
+                </div>
+                <Switch
+                  on={seconds}
+                  label="These are seconds"
+                  onChange={(on) => {
+                    setSeconds(on)
+                    // Move the suggested price with the switch, unless the seller typed their own.
+                    if (!sum) return
+                    const full = sum.avg.toFixed(2)
+                    const half = (sum.avg / 2).toFixed(2)
+                    if (on && price === full) setPrice(half)
+                    if (!on && price === half) setPrice(full)
+                  }}
+                />
+              </div>
+              {seconds && (
+                <>
+                  <label className="field">
+                    What’s different? (optional)
+                    <input
+                      value={secondsNote}
+                      maxLength={140}
+                      onChange={(e) => setSecondsNote(e.target.value)}
+                      placeholder={p.category === 'sea' ? 'e.g. One claw, same meat' : 'e.g. Bruised, great for pies and sauce'}
+                    />
+                  </label>
+                  <div className="hint">
+                    {sum ? (
+                      <>
+                        Seconds usually sell for about half the usual price: around <b>{money(sum.avg / 2)}</b> per {p.unit} (usual {money(sum.low)}–{money(sum.high)}).{' '}
+                      </>
+                    ) : (
+                      'Seconds usually sell for about half the usual price. '
+                    )}
+                    Buyers see a “Seconds” badge, and seconds sales don’t change the fair price for everyone else.
+                  </div>
+                </>
+              )}
+            </div>
             <div>
               <h2 className="mb-2">Where can buyers pick it up?</h2>
               <div className="flex flex-col gap-2" role="radiogroup" aria-label="Pickup place">

@@ -299,6 +299,10 @@
     background: var(--market-soft);
     color: var(--market);
   }
+  .badge.seconds {
+    background: var(--slate-soft);
+    color: var(--slate);
+  }
   .badge.soon {
     background: var(--surface-2);
     color: var(--muted);

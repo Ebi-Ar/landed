@@ -38,8 +38,9 @@ export function BatchCard({
           {distance != null ? ` · ${kmText(distance)}` : ''}
         </span>
         <div className="mt-1 flex flex-wrap gap-[5px]">
+          {batch.seconds && <span className="badge seconds">Seconds</span>}
           {fresh ? <span className="badge fresh">{age}</span> : <span className="small">{age}</span>}
-          <FairBadge price={Number(batch.price)} summary={price} />
+          {!batch.seconds && <FairBadge price={Number(batch.price)} summary={price} />}
           {seller?.available_now && <span className="badge tide">Here now</span>}
         </div>
       </div>

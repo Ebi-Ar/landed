@@ -99,11 +99,18 @@ export default function BatchPage() {
         </Alert>
       )}
 
+      {b.seconds && (
+        <Alert tone="info" title="Seconds">
+          {b.seconds_note ? `${b.seconds_note.replace(/[.!\s]+$/, '')}. ` : ''}
+          Just as good to eat, but {sea ? 'not pretty enough' : 'not the look stores want'}, so it’s sold for less.
+        </Alert>
+      )}
+
       {sum && (
         <div className="hint">
-          <FairBadge price={Number(b.price)} summary={sum} />{' '}
+          {b.seconds ? <span className="badge seconds">Seconds price</span> : <FairBadge price={Number(b.price)} summary={sum} />}{' '}
           <span className="ml-1">
-            Local range is <b>{money(sum.low)}–{money(sum.high)}</b> per {p.unit}, based on {sum.sales} sales and {sum.reports} price reports this week.{' '}
+            {b.seconds ? 'The usual local range is' : 'Local range is'} <b>{money(sum.low)}–{money(sum.high)}</b> per {p.unit}, based on {sum.sales} sales and {sum.reports} price reports this week.{' '}
             <Link className="link text-[13px]!" to={`/prices/${p.slug}`}>
               See prices →
             </Link>

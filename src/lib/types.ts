@@ -150,6 +150,9 @@ export interface Batch {
   status: BatchStatus
   is_sample: boolean
   created_at: string
+  /** Looks imperfect but is just as good to eat, sold for less. */
+  seconds: boolean
+  seconds_note: string | null
 }
 
 export interface Order {

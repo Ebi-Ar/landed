@@ -35,6 +35,11 @@ insert into private.settings (key, value, note) values
   -- Labels (sellers print their own)
   ('labels.max_blank',            '300',  'Most blank labels one seller can hold. Sellers print their own, so this stops codes being stockpiled.'),
 
+  -- Emails to people who follow a seller
+  ('follow.emails',               'true', 'Email buyers once a day when sellers they follow list something new. false stops every follower email.'),
+  ('follow.email_hour',           '16',   'Hour of the daily email to followers, Moncton time (0–23). It has the batches listed since the last one, at most a day back.'),
+  ('follow.max_emails_per_day',   '50',   'Most follower emails in one day. Resend''s free plan sends about 100 a day in all, so this keeps room for orders and account emails.'),
+
   -- Demo
   ('demo.nightly_reset',          'true', 'Restore the sample world every morning, like Admin → Demo → Reset demo. Set to false for the pilot: a reset removes every batch, order, label and scan.'),
   ('demo.reset_hour',             '6',    'Hour of the morning reset, Moncton time (0–23).')

@@ -11,7 +11,7 @@ All people, prices and places in the seed data are **sample data** until the pil
 - React 18, Vite, TypeScript, Tailwind 4, React Router, TanStack Query
 - Supabase: Auth (email and password), Postgres with row-level security, Storage (batch photos), Realtime (live pins and orders), pg_cron (nightly Price Index)
 - MapLibre with OpenFreeMap vector tiles (OpenStreetMap data), Recharts, qrcode.react, html5-qrcode
-- Vercel: the web app plus two edge functions: `api/label.ts` handles label lookups, and `api/inbound-email.ts` takes in email sent to Local Root
+- Vercel: the web app plus three edge functions: `api/label.ts` handles label lookups, `api/inbound-email.ts` takes in email sent to Local Root, and `api/stop-emails.ts` handles one-click unsubscribes
 
 ## Run it locally
 
@@ -92,14 +92,14 @@ On the demo phones, open the site and use **Add to Home Screen** (Safari's share
 ## Security and privacy
 
 - Every table has row-level security. Sellers can change only their own pin, batches and orders. Buyers see only their own orders. Credentials are visible only to the seller and admins.
-- The browser never writes to labels, batches, orders, scans or flags. Those changes go through server functions (`supabase/migrations/*_functions.sql`) that check who is calling. Label lookups and received emails use the service-role key, and only inside `api/label.ts` and `api/inbound-email.ts`.
+- The browser never writes to labels, batches, orders, scans or flags. Those changes go through server functions (`supabase/migrations/*_functions.sql`) that check who is calling. Label lookups, received emails and one-click unsubscribes use the service-role key, and only inside `api/label.ts`, `api/inbound-email.ts` and `api/stop-emails.ts`.
 - If a seller uses a pickup spot, their farm or wharf location is stored only in the private schema, never in a public table. Phone numbers come back only when **Show my phone number** is on.
 - Photos are taken in the app and re-encoded on the phone, which strips EXIF and GPS data. The photo's coordinates are never stored; only the result of the photo-place check is kept.
 - Sign-up, label checks, new batches, orders and label lookups are rate limited. Admin actions are logged in `private.admin_log`. No card data exists anywhere: buyers pay at pickup.
 
 ## Email
 
-One sender, [Resend](https://resend.com) (free up to 3,000 emails a month), sends everything: password resets and other account emails (the Supabase Send Email hook calls `public.send_auth_email`), order updates for buyers, new-order emails for sellers, seller approvals, and notes to the team about new applications and contact messages. It's off until you switch it on in **Admin → Email**:
+One sender, [Resend](https://resend.com) (free up to 3,000 emails a month), sends everything: password resets and other account emails (the Supabase Send Email hook calls `public.send_auth_email`), order updates for buyers, new-order emails for sellers, seller approvals, the daily email to people who follow a seller, and notes to the team about new applications and contact messages. It's off until you switch it on in **Admin → Email**:
 
 1. Create a Resend account, add your domain under **Domains** and add the DNS records it shows at your domain provider.
 2. Create an API key with full access (sending access is enough to send, but replies need full access to be read). In **Admin → Email**, paste the key (it goes into Supabase Vault and is never shown again) and a sender on that domain, e.g. `Local Root <hello@your-domain.ca>`.
@@ -112,6 +112,14 @@ Replies come back the same way. When someone replies to a Local Root email or wr
 3. Send an email to the sender address. **Admin → Email → Replies** shows when the last one arrived, or why one couldn't be read.
 
 Until then nothing is sent and every email is logged as "not sent". Without your own domain, Resend's test sender only delivers to the address you signed up to Resend with. Example accounts (`@example.com`) never get email. Supabase's own limit of `email_sent` per hour (`[auth.rate_limit]`) still applies to account emails.
+
+## Follow a seller
+
+Buyers tap **Follow** on a seller's pin or listing (signed out, it asks them to sign in first). **Account → Sellers you follow** lists them, with **Unfollow** and a switch for the emails. Only the buyer sees who they follow; a seller's **Today** page shows how many people follow them, never who.
+
+Once a day, at `follow.email_hour` (4 p.m. Moncton time), each buyer gets **one** email with the batches the sellers they follow listed since the last one (at most a day back) that are still for sale (`private.send_follow_emails`, run by the pg_cron job `local-root-follow-emails`). Example sellers' listings never go out, and example accounts never get email. To leave room on Resend's free plan (about 100 emails a day) for orders and password resets, at most `follow.max_emails_per_day` (50) go out in a day; anyone left over is first in line the next day. Set `follow.emails` to `false` in `supabase/thresholds.sql` to stop them all.
+
+Every email has a **Stop these emails** link (`/stop-emails?t=<code>`) that works with one tap and no sign-in, and a `List-Unsubscribe` header, so mail apps' own Unsubscribe button works too (`api/stop-emails.ts`, which uses the same `SUPABASE_URL` and service-role key as the label API). The demo buyer, Sam, starts out following Marc after every reset; real people's follows of example sellers are kept through the reset.
 
 ## Errors (Admin → Errors)
 
@@ -142,6 +150,7 @@ PGHOST=localhost PGPORT=5432 PGUSER=postgres npm run db:test
 ```
 api/label.ts                 label lookup (Vercel edge function, service-role key)
 api/inbound-email.ts         received email → Admin → Messages (Resend webhook, service-role key)
+api/stop-emails.ts           one-click "stop these emails" for mail apps (follower emails, service-role key)
 src/label/                   public label page, loaded on its own so it stays small
 src/pages/                   app screens (Shop, Prices, Orders…); sell/ for sellers; admin/
 src/pages/site/              public pages: for sellers, try, about, contact, privacy, terms
@@ -163,5 +172,6 @@ The link preview points at `https://localroot.ca/og.png` (set in `index.html`). 
 - The map uses OpenFreeMap (free, no key, no usage cap, but no uptime guarantee). If the pilot needs one, self-host the tiles or move to a paid provider.
 - Set `checks.demo_skip_photo_place` and `demo.nightly_reset` to `false` in `supabase/thresholds.sql` once the example sellers are no longer needed. The morning reset only replaces example data, so real sellers are safe either way.
 - Check the lobster and smelt dates in `public.product_seasons` against DFO each season, and confirm the open questions (clams, mussels, gaspereau, shucked scallops) with DFO and NB Health.
+- The daily email to followers counts as a commercial email under Canada's anti-spam law (CASL), which asks for a mailing address in each one. Add Local Root's address to the email footer (`private.email_html`) before real buyers follow real sellers.
 - Have a lawyer review `/privacy` and `/terms` (plain-language drafts written from what the code collects) before real sellers join.
 - The "Preview" notice at the top of every page and on label pages says the data is examples. Remove `PreviewBanner` and the line in `src/label/LabelPage.tsx` once real sellers are live.

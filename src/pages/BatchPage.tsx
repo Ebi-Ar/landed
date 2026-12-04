@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Anchor, Check, MapPin, Store, Warehouse } from 'lucide-react'
 import { CallBox } from '@/components/CallBox'
 import { FairBadge } from '@/components/FairBadge'
+import { FollowButton } from '@/components/FollowButton'
 import { ProductTile } from '@/components/ProductIcon'
 import { Alert, BackLink, ErrorNote, Loading } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
@@ -172,10 +173,11 @@ export default function BatchPage() {
         <div className="card">
           <div className="flex items-center gap-2.5">
             <div className={cn('avatar', s.kind === 'farmer' && 'land')}>{initials(s.display_name)}</div>
-            <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col">
               <span className="name">{s.display_name}</span>
               <span className="small">{s.story || s.business_name}</span>
             </div>
+            <FollowButton sellerId={s.seller_id} name={s.display_name} />
           </div>
           <div className="small flex items-center gap-1.5">
             <PinIcon className="size-4 flex-none" />

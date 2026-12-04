@@ -38,6 +38,11 @@ export default function Privacy() {
       </p>
       <h3>Orders</h3>
       <p>What you ordered, the amount, the pickup place and time, and the order status. Sellers see your first name and last initial.</p>
+      <h3>Sellers you follow</h3>
+      <p>
+        If you follow a seller, we store who you follow and when. Only you can see your list. A seller sees how many people follow them, never who. We also
+        keep whether you want emails about them, when we last emailed you, and a random code for the “Stop these emails” link.
+      </p>
       <h3>Label scans</h3>
       <p>
         When anyone opens a label page, we record the label code, the time, an approximate town, region and country worked out from the network connection, the
@@ -74,6 +79,10 @@ export default function Privacy() {
         <li>To verify sellers and check batches and labels, so buyers can trust what they see.</li>
         <li>To work out the Local Root Price Index from sales and price reports, shown only as ranges, never tied to a person.</li>
         <li>To send emails about your orders and your account, such as order updates, seller approvals and password resets.</li>
+        <li>
+          If you follow sellers, to email you when they list something new: at most one email a day. Every one has a link that stops them with one tap, and you can
+          turn them off or unfollow in your account.
+        </li>
         <li>To keep Local Root secure, including limiting how often sign-ups, orders and label lookups can be made.</li>
         <li>To find and fix problems on the site, from error reports.</li>
         <li>To count visits and sign-ups, only as totals, so we know whether Local Root is useful.</li>
@@ -91,14 +100,15 @@ export default function Privacy() {
       <p>
         We keep your account information while your account is open. Orders and batch records are kept for as long as sellers may need them for their own
         records and food safety rules. Label scan records contain no personal information and are kept to detect copied labels. Error reports are deleted 90 days
-        after the problem was last seen. Licence photos are deleted once the Local Root team has checked them. When you delete your account, we
+        after the problem was last seen. Licence photos are deleted once the Local Root team has checked them. The sellers you follow are kept until you
+        unfollow them. When you delete your account, we
         delete or anonymize your personal information unless the law requires us to keep it.
       </p>
 
       <h2>Your choices and rights</h2>
       <p>
         Under Canadian privacy law you can ask to see the personal information we hold about you, correct it, or withdraw your consent and have it deleted. You
-        can update your name and phone in <Link to="/account">Account settings</Link>. For anything else,{' '}
+        can update your name and phone, unfollow sellers and stop emails about them in <Link to="/account">Account settings</Link>. For anything else,{' '}
         <Link to={contactHref('privacy')}>send us a privacy request</Link> and we’ll reply within 30 days. If you’re not satisfied with our answer, you can contact the
         Office of the Privacy Commissioner of Canada.
       </p>

@@ -1,6 +1,7 @@
 import { Anchor, BadgeCheck, Clock, MapPin, Navigation, Sprout, Store, Warehouse } from 'lucide-react'
 import { BatchCard } from './BatchCard'
 import { CallBox } from './CallBox'
+import { FollowButton } from './FollowButton'
 import { Alert, ErrorNote } from './ui'
 import { useBuyerLocation } from '@/lib/location'
 import { useCatalog, useLiveBatches, usePriceIndex } from '@/lib/queries'
@@ -103,12 +104,15 @@ export function PinSheet({ id, onPick }: { id: string; onPick: (id: string) => v
           </span>
         ) : null}
       </div>
-      <div>
-        <h1>{s.display_name}</h1>
-        <p className="sub">
-          {s.business_name}
-          {s.verified_note ? ` · ${s.verified_note}` : ''}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1>{s.display_name}</h1>
+          <p className="sub">
+            {s.business_name}
+            {s.verified_note ? ` · ${s.verified_note}` : ''}
+          </p>
+        </div>
+        <FollowButton sellerId={s.seller_id} name={s.display_name} className="mt-1" />
       </div>
       <div className="card gap-1.5! p-3!">
         <div className="flex items-start gap-2.5">

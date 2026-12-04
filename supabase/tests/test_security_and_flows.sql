@@ -857,4 +857,191 @@ do $$ begin
   assert exists (select 1 from private.admin_log where action = 'licence_photos_deleted'), 'deleting licence photos is logged';
 end $$;
 
+-- ================================================================ follow a seller
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  perform pg_temp.expect_error('select * from public.follows', '%permission denied%');
+  perform pg_temp.expect_error($q$select public.follow_seller('20000000-0000-4000-8000-000000000001')$q$, '%permission denied%');
+  perform pg_temp.expect_error('select public.my_follows()', '%permission denied%');
+  perform pg_temp.expect_error('select public.my_follower_count()', '%permission denied%');
+  perform pg_temp.expect_error('select private.send_follow_emails()', '%permission denied%');
+  -- The stop link works without signing in, but only with a real token.
+  assert not (public.follow_emails_by_link('nope') ->> 'ok')::boolean, 'a made-up stop link does nothing';
+  assert not (public.follow_emails_by_link(repeat('a', 64)) ->> 'ok')::boolean, 'an unknown stop link does nothing';
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-0000000000fe');  -- Rita, a real buyer
+set role authenticated;
+do $$
+declare
+  r jsonb;
+  nora uuid := (select seller_id from public.seller_directory where display_name = 'Nora Gallant');
+begin
+  r := public.follow_seller(nora);
+  assert (r ->> 'emails')::boolean and r -> 'sellers' -> 0 ->> 'display_name' = 'Nora Gallant', 'Rita follows Nora: ' || r::text;
+  r := public.follow_seller(nora);
+  assert jsonb_array_length(r -> 'sellers') = 1, 'following twice is still one follow';
+  r := public.follow_seller('20000000-0000-4000-8000-000000000001');  -- Marc, an example seller
+  assert jsonb_array_length(r -> 'sellers') = 2, 'Rita follows two sellers';
+  assert (select count(*) from public.follows) = 2, 'Rita sees her own two follows';
+  -- Not for someone else, and only approved sellers.
+  perform pg_temp.expect_error(format($q$insert into public.follows (buyer_id, seller_id) values ('10000000-0000-4000-8000-000000000001', %L)$q$, nora), '%row-level security%');
+  perform pg_temp.expect_error('select public.follow_seller(gen_random_uuid())', '%isn’t on Local Root%');
+  assert public.my_follower_count() = 0, 'a buyer has no followers';
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000001');  -- Sam, the example buyer
+set role authenticated;
+do $$
+declare
+  r jsonb;
+  v int;
+  nora uuid := (select seller_id from public.seller_directory where display_name = 'Nora Gallant');
+begin
+  r := public.my_follows();
+  assert jsonb_array_length(r -> 'sellers') = 1 and r -> 'sellers' -> 0 ->> 'display_name' = 'Marc Leblanc', 'the demo buyer starts out following Marc: ' || r::text;
+  assert (r -> 'sellers' -> 0 ->> 'live')::int > 0, 'with how many batches are for sale';
+  perform public.follow_seller(nora);
+  perform public.follow_seller('20000000-0000-4000-8000-000000000002');  -- Lise
+  select count(*) into v from public.follows;   assert v = 3, 'Sam sees his own three follows, got ' || v;
+  assert not exists (select 1 from public.follows where buyer_id <> auth.uid()), 'and nobody else''s';
+  -- Someone else's follows can't be removed or taken over.
+  delete from public.follows where buyer_id = '10000000-0000-4000-8000-0000000000fe';
+  get diagnostics v = row_count;
+  assert v = 0, 'cannot remove Rita''s follows';
+  perform pg_temp.expect_error('update public.follows set buyer_id = auth.uid()', '%permission denied%');
+  r := public.unfollow_seller('20000000-0000-4000-8000-000000000002');
+  assert jsonb_array_length(r -> 'sellers') = 2, 'Sam unfollowed Lise';
+  perform public.follow_seller('20000000-0000-4000-8000-000000000002');  -- and back, for the reset below
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-000000000002');  -- Marc
+set role authenticated;
+do $$ begin
+  assert public.my_follower_count() = 2, 'Marc sees that two people follow him';
+  assert not exists (select 1 from public.follows), 'but not who they are';
+  perform pg_temp.expect_error($q$select public.follow_seller('20000000-0000-4000-8000-000000000001')$q$, '%That’s you%');
+  perform pg_temp.expect_error($q$insert into public.follows (buyer_id, seller_id) values (auth.uid(), '20000000-0000-4000-8000-000000000001')$q$, '%row-level security%');
+end $$;
+reset role;
+
+select pg_temp.login('10000000-0000-4000-8000-0000000000ff');  -- Nora
+set role authenticated;
+do $$ begin
+  assert public.my_follower_count() = 2, 'Nora sees that two people follow her';
+  assert not exists (select 1 from public.follows), 'but not who they are';
+end $$;
+reset role;
+
+-- ================================================================ the daily email to followers
+-- Yesterday at noon (Moncton) is "day 1". Rita (real) and Sam (example) both follow Nora (real) and Marc (example).
+create temp table t_follow (day1 timestamptz, nora uuid);
+insert into t_follow
+select ((now() at time zone 'America/Moncton')::date - 1 + time '12:00') at time zone 'America/Moncton',
+       (select id from public.sellers where display_name = 'Nora Gallant');
+do $$
+declare
+  d timestamptz := (select day1 from t_follow);
+  nora uuid := (select nora from t_follow);
+  n int;
+begin
+  update public.follows set created_at = d - interval '3 days';
+  update public.batches set created_at = d - interval '20 days' where seller_id = nora;
+  -- Before day 1's email: Nora lists squash; Marc (an example seller) lists lobster, which never goes out by email.
+  insert into public.batches (seller_id, product_id, qty_total, qty_left, price, status, pickup_place, created_at)
+  values (nora, 'squash', 30, 30, 2.5, 'live', 'Dieppe Market parking', d - interval '2 hours'),
+         ('20000000-0000-4000-8000-000000000001', 'lobster', 40, 40, 8.5, 'live', 'Pointe-du-Chêne wharf', d - interval '1 hour');
+
+  n := private.send_follow_emails(d);
+  assert n = 1, 'one email on day 1, to Rita only, got ' || n;
+  assert (select count(*) from private.email_log where kind = 'follow_news' and recipient = 'real.buyer@example.org') = 1, 'Rita got one email';
+  assert (select subject from private.email_log where kind = 'follow_news' and recipient = 'real.buyer@example.org') = 'New from Nora Gallant: squash',
+    'about Nora''s squash only: ' || (select subject from private.email_log where kind = 'follow_news');
+  assert not exists (select 1 from private.email_log where kind = 'follow_news' and recipient ilike '%@example.com'), 'no follower email to example accounts';
+  assert (select last_sent_on from private.follow_emails where buyer_id = '10000000-0000-4000-8000-000000000001') is null, 'Sam is never counted as emailed';
+
+  -- Nora lists more that afternoon: no second email the same day.
+  insert into public.batches (seller_id, product_id, qty_total, qty_left, price, status, created_at)
+  values (nora, 'squash', 10, 10, 2.75, 'live', d + interval '1 hour');
+  assert private.send_follow_emails(d + interval '2 hours') = 0, 'at most one email per buyer per day';
+  assert private.send_follow_emails(d + interval '3 hours') = 0, 'still one, however often the job runs';
+  assert (select count(*) from private.email_log where kind = 'follow_news') = 1, 'still one email in all';
+
+  -- A batch the team approves the next morning counts from when it was approved.
+  insert into public.batches (seller_id, product_id, qty_total, qty_left, price, status, created_at, reviewed_at)
+  values (nora, 'carrots', 15, 15, 6, 'live', d - interval '5 days', d + interval '23 hours');
+
+  -- Day 2: the afternoon squash and the approved carrots, in one email.
+  n := private.send_follow_emails(d + interval '1 day');
+  assert n = 1, 'one email on day 2, got ' || n;
+  assert (select count(*) from private.email_log where kind = 'follow_news' and recipient = 'real.buyer@example.org') = 2, 'Rita''s second email';
+  assert (select subject from private.email_log where kind = 'follow_news' order by id desc limit 1) = 'New from Nora Gallant: carrots, squash',
+    'day 2 has only what''s new: ' || (select subject from private.email_log where kind = 'follow_news' order by id desc limit 1);
+
+  -- The daily cap: none at all when it is 0, and nobody is marked as emailed.
+  insert into public.batches (seller_id, product_id, qty_total, qty_left, price, status, created_at)
+  values (nora, 'squash', 5, 5, 2.5, 'live', d + interval '1 day 2 hours');
+  update private.settings set value = '0' where key = 'follow.max_emails_per_day';
+  assert private.send_follow_emails(d + interval '2 days') = 0, 'no emails past the daily cap';
+  update private.settings set value = '50' where key = 'follow.max_emails_per_day';
+
+  -- The job sends only at the set hour.
+  update private.settings set value = to_jsonb((extract(hour from now() at time zone 'America/Moncton')::int + 1) % 24) where key = 'follow.email_hour';
+  assert private.follow_email_job() = 0, 'nothing outside the set hour';
+
+  -- Each email has a stop link and a one-click unsubscribe header.
+  assert private.email_html('Hi', array['x'], null, null, 'https://localroot.ca/stop-emails?t=abc') like '%href="https://localroot.ca/stop-emails?t=abc"%Stop these emails%',
+    'stop link in the footer';
+  assert private.email_html('Hi', array['x']) not like '%Stop these emails%', 'other emails have no stop link';
+end $$;
+create temp table t_stop as select stop_token from private.follow_emails where buyer_id = '10000000-0000-4000-8000-0000000000fe';
+grant select on t_stop to anon;
+
+-- "Stop these emails", with one tap and no sign-in.
+select pg_temp.login(null);
+set role anon;
+do $$
+declare r jsonb;
+begin
+  r := public.follow_emails_by_link((select stop_token from t_stop));
+  assert (r ->> 'ok')::boolean and not (r ->> 'emails')::boolean, 'stopped: ' || r::text;
+end $$;
+reset role;
+do $$ begin
+  assert private.send_follow_emails((select day1 from t_follow) + interval '2 days') = 0, 'no email once stopped';
+end $$;
+set role anon;
+do $$ begin
+  assert (public.follow_emails_by_link((select stop_token from t_stop), true) ->> 'emails')::boolean, 'turned back on from the same link';
+end $$;
+reset role;
+
+-- Rita turns them off in Account; the demo reset keeps real people's follows.
+select pg_temp.login('10000000-0000-4000-8000-0000000000fe');
+set role authenticated;
+do $$ begin
+  assert not (public.set_follow_emails(false) ->> 'emails')::boolean, 'emails off from Account';
+  assert not (public.my_follows() ->> 'emails')::boolean, 'and it stays off';
+end $$;
+reset role;
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+select public.reset_demo();
+reset role;
+do $$ begin
+  assert exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-0000000000fe' and seller_id = '20000000-0000-4000-8000-000000000001'),
+    'a real buyer still follows Marc after the reset';
+  assert exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-000000000001' and seller_id = '20000000-0000-4000-8000-000000000001'),
+    'Sam follows Marc again';
+  assert not exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-000000000001' and seller_id = '20000000-0000-4000-8000-000000000002'),
+    'Sam''s demo follow of Lise is reset';
+  assert exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-000000000001' and seller_id = (select nora from t_follow)),
+    'follows of real sellers are untouched';
+  assert not exists (select 1 from private.kept_follows), 'nothing left aside';
+end $$;
+
 select 'security and flow checks passed' as result;

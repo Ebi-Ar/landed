@@ -14,5 +14,6 @@ Disallow: /signup
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /start
+Disallow: /stop-emails
 
 Sitemap: https://localroot.ca/sitemap.xml

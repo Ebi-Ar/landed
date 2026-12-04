@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Tag } from 'lucide-react'
+import { Tag, Users } from 'lucide-react'
 import { BatchCard } from '@/components/BatchCard'
 import { ChangeText } from '@/components/FairBadge'
 import { PendingNote } from '@/components/PendingNote'
 import { Sparkline } from '@/components/Sparkline'
 import { Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
+import { useFollowerCount } from '@/lib/follows'
 import { useBlankLabelCount, useCatalog, usePriceIndex, useSellerBatches, useSellerOrders, useSellerProducts } from '@/lib/queries'
 import { useUpdatePin } from '@/lib/seller'
 import { useToast } from '@/lib/toast'
@@ -23,6 +24,7 @@ export default function Today() {
   const batches = useSellerBatches(seller?.id)
   const labels = useBlankLabelCount(seller?.id)
   const mine = useSellerProducts(seller?.id)
+  const followers = useFollowerCount(isApprovedSeller ? seller?.id : undefined)
   const pin = useUpdatePin()
   const toast = useToast()
   const [prod, setProd] = useState<string | null>(null)
@@ -82,6 +84,18 @@ export default function Today() {
           <span className="stat text-[22px]!">{labels.data ?? '–'}</span>
         </div>
       </div>
+
+      {followers.data !== undefined && (
+        <div className="card flex-row! items-center gap-3! p-3!">
+          <Users className="size-5 flex-none text-muted" />
+          <div>
+            <b>
+              {followers.data === 0 ? 'No followers yet' : `${followers.data} ${followers.data === 1 ? 'person follows' : 'people follow'} you`}
+            </b>
+            <div className="small">Buyers who follow you get an email when you list a new batch, at most once a day.</div>
+          </div>
+        </div>
+      )}
 
       {products.length > 0 && (
         <div className="card">

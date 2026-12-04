@@ -23,6 +23,7 @@ const PriceDetail = lazy(() => import('./pages/PriceDetail'))
 const BatchPage = lazy(() => import('./pages/BatchPage'))
 const Orders = lazy(() => import('./pages/Orders'))
 const Verify = lazy(() => import('./pages/Verify'))
+const StopEmails = lazy(() => import('./pages/StopEmails'))
 const LabelRoute = lazy(() => import('./label/LabelRoute'))
 const Account = lazy(() => import('./pages/Account'))
 const Today = lazy(() => import('./pages/sell/Today'))
@@ -135,6 +136,7 @@ export default function App() {
             <Route path="/b/:batchId" element={<BatchPage />} />
             <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
             <Route path="/verify" element={<Verify />} />
+            <Route path="/stop-emails" element={<StopEmails />} />
             <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
             <Route path="/sell" element={<RequireSeller><Today /></RequireSeller>} />
             <Route path="/sell/add" element={<RequireSeller><AddBatch /></RequireSeller>} />

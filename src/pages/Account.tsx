@@ -2,10 +2,89 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { ChevronRight, FileText, Info, LayoutDashboard, LifeBuoy, LogOut, Shield, ShoppingBag, Store } from 'lucide-react'
-import { Alert, PageTitle } from '@/components/ui'
+import { Alert, ErrorNote, PageTitle, Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
+import { isExampleEmail, useFollowActions, useFollows } from '@/lib/follows'
+import { firstName, initials } from '@/lib/format'
 import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
+import { cn } from '@/lib/cn'
+
+/** The sellers I follow, each with Unfollow, and the switch for the daily email. */
+function FollowedSellers() {
+  const auth = useAuth()
+  const follows = useFollows(auth.userId)
+  const { toggle, emails } = useFollowActions(auth.userId)
+  const toast = useToast()
+  const list = follows.data?.sellers ?? []
+  const emailsOn = emails.isPending && emails.variables !== undefined ? emails.variables : (follows.data?.emails ?? true)
+  return (
+    <section className="card" aria-labelledby="follows-title">
+      <h2 id="follows-title">Sellers you follow</h2>
+      {follows.isLoading ? (
+        <div className="h-14 animate-pulse rounded-xl bg-surface-2" aria-busy="true" aria-label="Loading the sellers you follow" />
+      ) : follows.error ? (
+        <ErrorNote error={follows.error} />
+      ) : !list.length ? (
+        <p className="small m-0">
+          Tap <b>Follow</b> on a seller’s pin or listing to hear when they list something new.{' '}
+          <Link to="/shop?view=map" className="link text-[14px]!">
+            Find sellers
+          </Link>
+        </p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {list.map((s) => (
+            <li key={s.seller_id} className="flex items-center gap-2.5">
+              <div className={cn('avatar size-[38px]! text-[13px]!', s.kind === 'farmer' && 'land')}>{initials(s.display_name)}</div>
+              <Link to={`/shop?view=map&pin=${s.seller_id}&focus=${s.seller_id}`} className="flex min-w-0 flex-1 flex-col text-ink no-underline">
+                <span className="name truncate">{s.display_name}</span>
+                <span className="small truncate">
+                  {[s.area_label, s.live ? `${s.live} for sale now` : 'Nothing for sale right now'].filter(Boolean).join(' · ')}
+                </span>
+              </Link>
+              <button
+                type="button"
+                className="btn sm alt"
+                aria-label={`Unfollow ${s.display_name}`}
+                disabled={toggle.isPending && toggle.variables?.sellerId === s.seller_id}
+                onClick={() =>
+                  toggle.mutate(
+                    { sellerId: s.seller_id, follow: false },
+                    { onSuccess: () => toast(`You unfollowed ${firstName(s.display_name)}`), onError: (e) => toast(errorMessage(e)) },
+                  )
+                }
+              >
+                Unfollow
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.length > 0 && (
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+          <div>
+            <b>Email me when they list something</b>
+            <div className="small">
+              At most one email a day, with what’s new.
+              {isExampleEmail(auth.email) ? ' Example accounts never get email.' : ' Each one has a link to stop them.'}
+            </div>
+          </div>
+          <Switch
+            on={emailsOn}
+            label="Email me when sellers I follow list something"
+            onChange={(v) =>
+              emails.mutate(v, {
+                onSuccess: () => toast(v ? 'Emails on. At most one a day.' : 'No more emails about sellers you follow'),
+                onError: (e) => toast(errorMessage(e)),
+              })
+            }
+          />
+        </div>
+      )}
+    </section>
+  )
+}
 
 export default function Account() {
   const auth = useAuth()
@@ -51,6 +130,7 @@ export default function Account() {
           Save
         </button>
       </form>
+      <FollowedSellers />
       <nav aria-label="More" className="card gap-0! p-1.5!">
         {[
           ...(auth.isSeller ? [['Seller dashboard', '/sell', Store]] : [['Sell on Local Root', '/sell/join', Store]]),

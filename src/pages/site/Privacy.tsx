@@ -24,6 +24,13 @@ export default function Privacy() {
         registration numbers, and your location on the map. Licence and registration numbers are visible only to you and the Local Root team. If you choose a pickup
         spot, your exact farm or wharf location is never shown publicly. Your phone number is shown to buyers only if you turn on “Show my phone number”.
       </p>
+      <h3>Licence photos</h3>
+      <p>
+        Instead of typing a licence or registration number, you can send a photo of it. It is re-encoded on your phone first, which removes the hidden location and
+        camera data, and stored privately: only you and the Local Root team can open it. We use it only to check that you are who you say you are, and delete it
+        once we have checked it. If you apply without a farm registration, as a small producer, we may call or visit you to check instead. We never ask for a photo
+        of your ID card.
+      </p>
       <h3>Batches and photos</h3>
       <p>
         Batch photos are taken in the app and re-encoded on your phone before upload, which removes the hidden location and camera data that photos normally
@@ -84,7 +91,7 @@ export default function Privacy() {
       <p>
         We keep your account information while your account is open. Orders and batch records are kept for as long as sellers may need them for their own
         records and food safety rules. Label scan records contain no personal information and are kept to detect copied labels. Error reports are deleted 90 days
-        after the problem was last seen. When you delete your account, we
+        after the problem was last seen. Licence photos are deleted once the Local Root team has checked them. When you delete your account, we
         delete or anonymize your personal information unless the law requires us to keep it.
       </p>
 

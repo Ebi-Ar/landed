@@ -1,4 +1,4 @@
-import { Anchor, Clock, MapPin, Navigation, Store, Warehouse } from 'lucide-react'
+import { Anchor, BadgeCheck, Clock, MapPin, Navigation, Sprout, Store, Warehouse } from 'lucide-react'
 import { BatchCard } from './BatchCard'
 import { CallBox } from './CallBox'
 import { Alert, ErrorNote } from './ui'
@@ -93,6 +93,15 @@ export function PinSheet({ id, onPick }: { id: string; onPick: (id: string) => v
           <Icon /> {pinWord(kind)}
         </span>
         {s.available_now ? <span className="badge">{hereNowText(kind)}</span> : <span className="badge soon">Not there right now</span>}
+        {s.small_producer ? (
+          <span className="badge tide" title="No farm registration (it’s voluntary in New Brunswick). Checked by Local Root.">
+            <Sprout /> Small producer
+          </span>
+        ) : s.licensed ? (
+          <span className="badge" title="Local Root checked their licence or registration">
+            <BadgeCheck /> Licensed
+          </span>
+        ) : null}
       </div>
       <div>
         <h1>{s.display_name}</h1>

@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth'
 import { useTitle } from '@/lib/title'
 
 const STEPS = [
-  { Icon: ClipboardCheck, title: 'Apply', text: 'Tell us what you sell and add your fishing licence and boat, or your farm registration. It takes about five minutes.' },
+  { Icon: ClipboardCheck, title: 'Apply', text: 'Tell us what you sell and add your fishing licence and boat, or your farm registration: type the number or take a photo. No farm registration? Join as a small producer. It takes about five minutes.' },
   { Icon: BadgeCheck, title: 'Get verified', text: 'The Local Root team checks your documents once. You get a verified badge and your labels: print them free, or get a roll from us.' },
   { Icon: Tag, title: 'List a batch', text: 'Scan a blank label, pick the product, enter the amount and price, take a photo. Local Root checks it and puts you on the map.' },
   { Icon: ShoppingBag, title: 'Meet your buyers', text: 'Buyers order for pickup and pay you directly. You confirm, mark it ready, and hand it over.' },

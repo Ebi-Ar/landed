@@ -118,8 +118,12 @@ export default function BatchPage() {
               <Check strokeWidth={3} />
             </i>
             <div>
-              <b>Verified seller</b>
-              <div className="small">{s?.verified_note ?? 'Checked by Local Root'} when they joined</div>
+              <b>{s?.small_producer ? 'Small producer, checked' : 'Verified seller'}</b>
+              <div className="small">
+                {s?.small_producer
+                  ? 'Local Root checked them when they joined. They don’t have a farm registration, which is voluntary in New Brunswick.'
+                  : `${s?.verified_note ?? 'Checked by Local Root'} when they joined`}
+              </div>
             </div>
           </li>
           <li className={checksOk ? 'ok' : 'wait'}>

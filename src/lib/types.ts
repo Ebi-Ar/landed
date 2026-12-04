@@ -34,6 +34,8 @@ export interface Seller {
   default_source: string | null
   roll_requested_at: string | null
   is_sample: boolean
+  /** Applied without a farm registration (voluntary in NB); checked by the team another way. */
+  small_producer: boolean
   created_at: string
 }
 
@@ -73,6 +75,10 @@ export interface DirectorySeller {
   market_ids: string[]
   product_ids: string[]
   is_sample: boolean
+  /** The team checked their licence or registration. */
+  licensed: boolean
+  /** No farm registration; checked by the team another way. */
+  small_producer: boolean
 }
 
 export interface Product {
@@ -184,6 +190,8 @@ export interface Credential {
   seller_id: string
   type: CredentialType
   number: string
+  /** Photo in the private seller-documents bucket, until the team has checked it. */
+  photo_path: string | null
   checked_at: string | null
 }
 

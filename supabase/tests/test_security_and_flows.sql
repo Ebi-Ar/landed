@@ -758,4 +758,103 @@ do $$ begin
   assert exists (select 1 from private.admin_log where action = 'error_fixed'), 'marking fixed is logged';
 end $$;
 
+-- ================================================================ licence photos and small producers
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('10000000-0000-4000-8000-0000000000f1', 'bea@example.org', '{"full_name":"Bea Keeper","phone":"(506) 555-0181"}'),
+  ('10000000-0000-4000-8000-0000000000f2', 'paul@example.org', '{"full_name":"Paul Photo","phone":"(506) 555-0182"}');
+create temp table t_apply (name text primary key, body jsonb);
+insert into t_apply values
+  ('fisher', '{"kind":"fisher","display_name":"Paul Photo","business_name":"Paul''s boat","products":["lobster"],"areas":{"lobster":"LFA 25"},
+     "pin":{"pin_type":"pickup","place_name":"Shediac wharf lot","area_label":"Shediac","lat":46.23,"lng":-64.52}}'),
+  ('farmer', '{"kind":"farmer","display_name":"Bea Keeper","business_name":"Bea''s Garden","products":["carrots"],"credentials":[],
+     "pin":{"pin_type":"pickup","place_name":"Memramcook church lot","area_label":"Memramcook","lat":46.0,"lng":-64.55}}');
+grant select on t_apply to authenticated, anon;
+
+-- Paul, a fisher, sends a photo of his licence instead of typing the number.
+select pg_temp.login('10000000-0000-4000-8000-0000000000f2');
+set role authenticated;
+do $$
+declare
+  me text := '10000000-0000-4000-8000-0000000000f2';
+  base jsonb := (select body from t_apply where name = 'fisher');
+  r jsonb;
+begin
+  insert into storage.objects (bucket_id, name, owner) values ('seller-documents', me || '/licence-1.jpg', auth.uid());
+  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('seller-documents', '10000000-0000-4000-8000-0000000000f1/x.jpg')$q$, '%row-level security%');
+  -- A fisher always needs a licence: "no registration" doesn't help.
+  perform pg_temp.expect_error(format('select public.submit_seller_application(%L::jsonb)',
+    base || '{"no_registration":true,"credentials":[]}'), '%licence or registration%');
+  -- A photo in someone else's folder doesn't count.
+  perform pg_temp.expect_error(format('select public.submit_seller_application(%L::jsonb)',
+    base || jsonb_build_object('credentials', jsonb_build_array(jsonb_build_object('type', 'fishing_licence', 'number', '', 'photo', '10000000-0000-4000-8000-0000000000f1/x.jpg')))),
+    '%licence or registration%');
+  -- His own photo does, with no number.
+  r := public.submit_seller_application(base || jsonb_build_object('credentials',
+         jsonb_build_array(jsonb_build_object('type', 'fishing_licence', 'number', '', 'photo', me || '/licence-1.jpg'))));
+  assert (select photo_path from public.seller_credentials where seller_id = (r ->> 'seller_id')::uuid) = me || '/licence-1.jpg', 'licence photo kept';
+  assert (select number from public.seller_credentials where seller_id = (r ->> 'seller_id')::uuid) = '', 'no number needed with a photo';
+  assert not (select small_producer from public.sellers where id = (r ->> 'seller_id')::uuid), 'a fisher is never a small producer';
+end $$;
+reset role;
+
+-- Bea, a gardener with no farm registration, applies as a small producer.
+select pg_temp.login('10000000-0000-4000-8000-0000000000f1');
+set role authenticated;
+do $$
+declare
+  base jsonb := (select body from t_apply where name = 'farmer');
+  r jsonb;
+begin
+  assert not exists (select 1 from storage.objects where bucket_id = 'seller-documents'), 'other people''s licence photos are hidden';
+  perform pg_temp.expect_error(format('select public.submit_seller_application(%L::jsonb)', base), '%licence or registration%');
+  r := public.submit_seller_application(base || '{"no_registration":true}');
+  assert (select small_producer from public.sellers where id = (r ->> 'seller_id')::uuid), 'small producer';
+  perform pg_temp.expect_error(format('select public.admin_forget_licence_photos(%L)', r ->> 'seller_id'), '%team can do this%');
+end $$;
+reset role;
+
+-- The team sees the photo, approves both, deletes the photo and forgets it.
+select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
+set role authenticated;
+do $$
+declare
+  bea uuid := (select id from public.sellers where display_name = 'Bea Keeper');
+  paul uuid := (select id from public.sellers where display_name = 'Paul Photo');
+begin
+  assert exists (select 1 from storage.objects where bucket_id = 'seller-documents'), 'the team sees licence photos';
+  perform public.admin_set_seller_status(bea, 'approved');
+  perform public.admin_set_seller_status(paul, 'approved');
+  assert (select verified_note from public.sellers where id = bea) = 'Small producer, checked by Local Root', 'small producer note';
+  assert (select verified_note from public.sellers where id = paul) = 'Fishing licence checked', 'licence note';
+  delete from storage.objects where bucket_id = 'seller-documents' and name like '10000000-0000-4000-8000-0000000000f2/%';
+  assert public.admin_forget_licence_photos(paul) = 1, 'one photo forgotten';
+  assert not exists (select 1 from public.seller_credentials where seller_id = paul and photo_path is not null), 'no photo left';
+  perform public.admin_issue_roll(bea, 5);
+end $$;
+reset role;
+
+-- Buyers see who is licensed and who is a small producer.
+select pg_temp.login(null);
+set role anon;
+do $$ begin
+  assert (select small_producer and not licensed from public.seller_directory where display_name = 'Bea Keeper'), 'Bea shows as a small producer';
+  assert (select licensed and not small_producer from public.seller_directory where display_name = 'Paul Photo'), 'Paul shows as licensed';
+end $$;
+reset role;
+
+-- Bea's carrots pass the seller check without a farm registration.
+select pg_temp.login('10000000-0000-4000-8000-0000000000f1');
+set role authenticated;
+do $$
+declare r jsonb; v_code text := (select code from public.labels where status = 'blank' order by code limit 1);
+begin
+  r := public.create_batch(v_code, 'carrots', 20, 2.50, 'pin', null, now() - interval '2 minutes', null, null);
+  assert (select (c ->> 'ok')::boolean from jsonb_array_elements(r -> 'checks') c where c ->> 'key' = 'seller'), 'small producer passes the seller check: ' || r::text;
+  assert (select c ->> 'detail' from jsonb_array_elements(r -> 'checks') c where c ->> 'key' = 'seller') = 'Small producer, checked by Local Root', 'says small producer';
+end $$;
+reset role;
+do $$ begin
+  assert exists (select 1 from private.admin_log where action = 'licence_photos_deleted'), 'deleting licence photos is logged';
+end $$;
+
 select 'security and flow checks passed' as result;

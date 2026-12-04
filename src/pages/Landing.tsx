@@ -23,7 +23,7 @@ const SELLER_POINTS = [
 
 const FAQ: Array<[string, string]> = [
   ['Does it cost anything to buy?', 'No. Browsing, ordering and checking labels are free. You pay the seller directly at pickup, the way you would at the wharf or the farm stand.'],
-  ['Who can sell on Local Root?', 'Licensed fishers and registered farms in New Brunswick. We check every seller’s fishing licence and boat, or farm registration, before they can activate labels.'],
+  ['Who can sell on Local Root?', 'Licensed fishers and farms in New Brunswick. We check every seller’s fishing licence and boat, or farm registration, before they can activate labels. Small farms without a registration (it’s voluntary) can join as small producers, and we check them ourselves.'],
   ['How do the labels work?', 'Each label is a random code printed on a QR sticker. Sellers print their own labels or get a printed roll from us. A label only works for the seller it was made for, and only after the batch passes our checks. If a label is copied or made up, the label page says so.'],
   ['Where is Local Root available?', 'We’re starting in southeast New Brunswick: Moncton, Shediac, Bouctouche, Sackville and the coast around them.'],
   ['What does “Preview” mean?', 'Local Root works end to end today, but the sellers, listings and prices you see are examples while we sign up our first fishers and farmers. Nothing you order from an example seller will be fulfilled.'],

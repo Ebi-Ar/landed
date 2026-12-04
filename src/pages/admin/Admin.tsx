@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Printer, Reply, RotateCcw, Send } from 'lucide-react'
 import { Alert, CheckList, Chips, ErrorNote, Loading, PageTitle } from '@/components/ui'
+import { DOCS_BUCKET, LicencePhotoThumb } from '@/components/LicencePhoto'
 import { useCatalog } from '@/lib/queries'
 import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
@@ -132,6 +133,18 @@ function Sellers() {
     },
   })
   const act = useAdminAction([['admin'], ['directory']])
+  const qc = useQueryClient()
+  const toast = useToast()
+  // Licence photos are deleted once checked: the files through Storage, then the record of them.
+  const deletePhotos = useMutation({
+    mutationFn: async ({ seller, paths }: { seller: string; paths: string[] }) => {
+      const { error } = await supabase.storage.from(DOCS_BUCKET).remove(paths)
+      if (error) throw error
+      await rpc('admin_forget_licence_photos', { p_seller: seller })
+    },
+    onSuccess: () => toast('Licence photos deleted'),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  })
   const [size, setSize] = useState<Record<string, string>>({})
   if (sellers.isLoading) return <Loading />
   if (sellers.error) return <ErrorNote error={sellers.error} />
@@ -140,9 +153,11 @@ function Sellers() {
   return (
     <div className="flex flex-col gap-2.5">
       {act.error && <Alert tone="bad">{errorMessage(act.error)}</Alert>}
+      {deletePhotos.error && <Alert tone="bad">The photos weren’t deleted: {errorMessage(deletePhotos.error)}</Alert>}
       {list.map((s) => {
         const creds = sellers.data!.creds.filter((c) => c.seller_id === s.id)
         const prods = sellers.data!.products.filter((p) => p.seller_id === s.id)
+        const photoPaths = creds.map((c) => c.photo_path).filter((x): x is string => Boolean(x))
         return (
           <div key={s.id} className="card">
             <div className="flex items-start justify-between gap-2">
@@ -152,6 +167,9 @@ function Sellers() {
                   {s.business_name} · {s.kind}
                   {s.is_sample ? ' · sample' : ''}
                 </div>
+                {s.small_producer && (
+                  <span className="badge tide mt-1">Small producer: no farm registration{s.status === 'pending' ? '. Call or visit to check.' : ''}</span>
+                )}
               </div>
               <span className={`badge ${s.status === 'approved' ? '' : s.status === 'pending' ? 'warn' : 'bad'}`}>{s.status}</span>
             </div>
@@ -159,8 +177,11 @@ function Sellers() {
               {creds.map((c) => (
                 <div key={c.id} className="contents">
                   <dt>{c.type.replace('_', ' ')}</dt>
-                  <dd>
-                    {c.number} {c.checked_at ? <span className="text-kelp">✓</span> : <span className="text-warn">to check</span>}
+                  <dd className="flex flex-col gap-1">
+                    <span>
+                      {c.number || <span className="text-muted">photo only</span>} {c.checked_at ? <span className="text-kelp">✓</span> : <span className="text-warn">to check</span>}
+                    </span>
+                    {c.photo_path && <LicencePhotoThumb path={c.photo_path} what={c.type.replace('_', ' ')} />}
                   </dd>
                 </div>
               ))}
@@ -170,13 +191,27 @@ function Sellers() {
             {s.roll_requested_at && <span className="badge fresh">Roll requested {shortDate(s.roll_requested_at)}</span>}
             <div className="flex flex-wrap items-center gap-2">
               {s.status !== 'approved' && (
-                <button className="btn sm kelp" disabled={act.isPending} onClick={() => act.mutate({ name: 'admin_set_seller_status', args: { p_seller: s.id, p_status: 'approved' }, done: `${s.display_name} approved` })}>
-                  {s.status === 'pending' ? 'Approve (credentials checked)' : 'Reinstate'}
+                <button
+                  className="btn sm kelp"
+                  disabled={act.isPending}
+                  onClick={() =>
+                    act.mutate(
+                      { name: 'admin_set_seller_status', args: { p_seller: s.id, p_status: 'approved' }, done: `${s.display_name} approved` },
+                      { onSuccess: () => photoPaths.length && deletePhotos.mutate({ seller: s.id, paths: photoPaths }) },
+                    )
+                  }
+                >
+                  {s.status === 'pending' ? (photoPaths.length ? 'Approve (checked) and delete photos' : 'Approve (credentials checked)') : 'Reinstate'}
                 </button>
               )}
               {s.status !== 'suspended' && (
                 <button className="btn sm alt" disabled={act.isPending} onClick={() => act.mutate({ name: 'admin_set_seller_status', args: { p_seller: s.id, p_status: 'suspended' }, done: `${s.display_name} suspended` })}>
                   Suspend
+                </button>
+              )}
+              {photoPaths.length > 0 && s.status !== 'pending' && (
+                <button className="btn sm alt" disabled={deletePhotos.isPending} onClick={() => deletePhotos.mutate({ seller: s.id, paths: photoPaths })}>
+                  Delete licence photos
                 </button>
               )}
               {s.status === 'approved' && (

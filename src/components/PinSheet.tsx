@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Anchor, BadgeCheck, Clock, MapPin, Navigation, Sprout, Store, Warehouse } from 'lucide-react'
 import { BatchCard } from './BatchCard'
 import { CallBox } from './CallBox'
@@ -111,6 +112,9 @@ export function PinSheet({ id, onPick }: { id: string; onPick: (id: string) => v
             {s.business_name}
             {s.verified_note ? ` · ${s.verified_note}` : ''}
           </p>
+          <Link to={`/s/${s.seller_id}`} className="link text-[14px]!">
+            See {s.display_name.split(' ')[0]}’s page →
+          </Link>
         </div>
         <FollowButton sellerId={s.seller_id} name={s.display_name} className="mt-1" />
       </div>

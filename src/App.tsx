@@ -21,6 +21,7 @@ const Terms = lazy(() => import('./pages/site/Terms'))
 const Prices = lazy(() => import('./pages/Prices'))
 const PriceDetail = lazy(() => import('./pages/PriceDetail'))
 const BatchPage = lazy(() => import('./pages/BatchPage'))
+const SellerPage = lazy(() => import('./pages/SellerPage'))
 const Orders = lazy(() => import('./pages/Orders'))
 const Verify = lazy(() => import('./pages/Verify'))
 const StopEmails = lazy(() => import('./pages/StopEmails'))
@@ -134,6 +135,7 @@ export default function App() {
             <Route path="/prices" element={<Prices />} />
             <Route path="/prices/:product" element={<PriceDetail />} />
             <Route path="/b/:batchId" element={<BatchPage />} />
+            <Route path="/s/:sellerId" element={<SellerPage />} />
             <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
             <Route path="/verify" element={<Verify />} />
             <Route path="/stop-emails" element={<StopEmails />} />

@@ -7,6 +7,8 @@ import { PinSheet } from '@/components/PinSheet'
 import { Sheet } from '@/components/Sheet'
 import { ErrorNote } from '@/components/ui'
 import type { MapPin } from '@/components/SellerMap'
+import { useAuth } from '@/lib/auth'
+import { useFollows } from '@/lib/follows'
 import { useBuyerLocation } from '@/lib/location'
 import { useCatalog, useLiveBatches, usePriceIndex } from '@/lib/queries'
 import { FOOD_GROUPS, kmText, pinColor, pinKind, pinWord } from '@/lib/format'
@@ -16,9 +18,9 @@ import type { FoodGroup, PinKind } from '@/lib/types'
 
 const SellerMap = lazy(() => import('@/components/SellerMap'))
 
-type Filter = 'all' | 'open' | 'seconds' | FoodGroup | 'markets'
+type Filter = 'all' | 'following' | 'open' | 'seconds' | FoodGroup | 'markets'
 type View = 'list' | 'map'
-const FILTERS: Array<[Filter, string]> = [['all', 'All'], ['open', 'Open now'], ['seconds', 'Seconds'], ...FOOD_GROUPS, ['markets', 'Markets']]
+const FILTERS: Array<[Filter, string]> = [['all', 'All'], ['following', 'Following'], ['open', 'Open now'], ['seconds', 'Seconds'], ...FOOD_GROUPS, ['markets', 'Markets']]
 const IS_GROUP = new Set<string>(FOOD_GROUPS.map(([g]) => g))
 const isFilter = (v: string | null): v is Filter => FILTERS.some(([k]) => k === v)
 
@@ -46,6 +48,10 @@ export default function Shop() {
   const wide = useWide()
   const [params, setParams] = useSearchParams()
   const [hover, setHover] = useState<string | null>(null)
+  const auth = useAuth()
+  const follows = useFollows(auth.userId)
+  // Sellers I follow, for the Following filter (shown once I follow someone).
+  const followed = useMemo(() => new Set((follows.data?.sellers ?? []).map((s) => s.seller_id)), [follows.data])
 
   const view: View = params.get('view') === 'map' ? 'map' : 'list'
   const f = params.get('f')
@@ -78,6 +84,7 @@ export default function Shop() {
       })
       .filter(({ b, s, p }) => {
         if (!p) return false
+        if (filter === 'following' && !followed.has(b.seller_id)) return false
         if (filter === 'open' && !s?.available_now) return false
         if (filter === 'seconds' && !b.seconds) return false
         if (IS_GROUP.has(filter) && p.food_group !== filter) return false
@@ -85,7 +92,7 @@ export default function Shop() {
         return [p.name, p.short_name, s?.display_name, s?.business_name, s?.place_name, s?.area_label, b.seconds ? 'seconds' : ''].join(' ').toLowerCase().includes(needle)
       })
       .sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9))
-  }, [batches.data, cat.sellerById, cat.productBySlug, filter, needle, loc])
+  }, [batches.data, cat.sellerById, cat.productBySlug, filter, needle, loc, followed])
 
   const markets = useMemo(
     () =>
@@ -102,6 +109,7 @@ export default function Shop() {
     const list: MapPin[] = []
     if (filter !== 'markets')
       for (const s of cat.sellers) {
+        if (filter === 'following' && !followed.has(s.seller_id)) continue
         if (filter === 'open' && !s.available_now) continue
         if (filter === 'seconds' && !secondsSellers.has(s.seller_id)) continue
         if (IS_GROUP.has(filter) && !s.product_ids.some((id) => cat.productBySlug[id]?.food_group === filter)) continue
@@ -119,7 +127,7 @@ export default function Shop() {
     if (filter === 'all' || filter === 'markets')
       for (const { m } of markets) list.push({ id: 'm:' + m.id, kind: 'market', lat: m.lat, lng: m.lng, open: false, label: `${m.name}, ${m.days_text}` })
     return list
-  }, [cat.sellers, cat.productBySlug, markets, filter, needle, productNames, secondsSellers])
+  }, [cat.sellers, cat.productBySlug, markets, filter, needle, productNames, secondsSellers, followed])
 
   const loading = batches.isLoading || cat.isLoading
   const showList = wide || view === 'list'
@@ -153,7 +161,7 @@ export default function Shop() {
             )}
           </label>
           <div className="chips" role="group" aria-label="Filter">
-            {FILTERS.map(([k, l]) => (
+            {FILTERS.filter(([k]) => k !== 'following' || followed.size > 0 || filter === 'following').map(([k, l]) => (
               <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => update({ f: k === 'all' ? null : k })}>
                 {l}
               </button>
@@ -208,8 +216,21 @@ export default function Shop() {
             )}
             {!loading && (filter === 'markets' ? !markets.length : !items.length) && (
               <div className="card items-start">
-                <b>Nothing matches{q ? ` “${q}”` : ' that'} yet</b>
-                <p className="small m-0">Try another search or filter. New listings show up here as soon as a seller adds them.</p>
+                {filter === 'following' && !q ? (
+                  <>
+                    <b>{followed.size ? 'Nothing for sale from sellers you follow right now' : 'You don’t follow any sellers yet'}</b>
+                    <p className="small m-0">
+                      {followed.size
+                        ? 'Tap the bell next to Following on a seller’s page to get an email when they list the foods you pick.'
+                        : 'Tap Follow on a seller’s page to see what they list here.'}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <b>Nothing matches{q ? ` “${q}”` : ' that'} yet</b>
+                    <p className="small m-0">Try another search or filter. New listings show up here as soon as a seller adds them.</p>
+                  </>
+                )}
                 <button type="button" className="btn sm alt" onClick={clear}>
                   Clear search and filters
                 </button>

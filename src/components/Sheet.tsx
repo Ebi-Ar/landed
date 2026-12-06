@@ -2,6 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
+/** Open sheets, newest last: Escape closes only the top one (a sheet can open over another). */
+const openSheets: object[] = []
+
 /**
  * Bottom sheet on phones, centred dialog on laptops. Closes on Escape, the
  * backdrop, or the Close button. Focus moves into the sheet when it opens.
@@ -10,13 +13,16 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const me = {}
+    openSheets.push(me)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && openSheets[openSheets.length - 1] === me && onClose()
     window.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const t = window.setTimeout(() => ref.current?.focus(), 30)
     return () => {
       window.removeEventListener('keydown', onKey)
+      openSheets.splice(openSheets.indexOf(me), 1)
       document.body.style.overflow = prev
       window.clearTimeout(t)
     }

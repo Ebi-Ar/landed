@@ -7,7 +7,7 @@ import { PendingNote } from '@/components/PendingNote'
 import { Sparkline } from '@/components/Sparkline'
 import { Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { useFollowerCount } from '@/lib/follows'
+import { useMyFollowers } from '@/lib/follows'
 import { useBlankLabelCount, useCatalog, usePriceIndex, useSellerBatches, useSellerOrders, useSellerProducts } from '@/lib/queries'
 import { useUpdatePin } from '@/lib/seller'
 import { useToast } from '@/lib/toast'
@@ -24,7 +24,7 @@ export default function Today() {
   const batches = useSellerBatches(seller?.id)
   const labels = useBlankLabelCount(seller?.id)
   const mine = useSellerProducts(seller?.id)
-  const followers = useFollowerCount(isApprovedSeller ? seller?.id : undefined)
+  const followers = useMyFollowers(isApprovedSeller ? seller?.id : undefined)
   const pin = useUpdatePin()
   const toast = useToast()
   const [prod, setProd] = useState<string | null>(null)
@@ -85,14 +85,35 @@ export default function Today() {
         </div>
       </div>
 
-      {followers.data !== undefined && (
-        <div className="card flex-row! items-center gap-3! p-3!">
-          <Users className="size-5 flex-none text-muted" />
-          <div>
+      {followers.data && (
+        <div className="card flex-row! items-start gap-3! p-3!">
+          <Users className="mt-0.5 size-5 flex-none text-muted" />
+          <div className="flex min-w-0 flex-col gap-0.5">
             <b>
-              {followers.data === 0 ? 'No followers yet' : `${followers.data} ${followers.data === 1 ? 'person follows' : 'people follow'} you`}
+              {followers.data.followers === 0
+                ? 'No followers yet'
+                : `${followers.data.followers} ${followers.data.followers === 1 ? 'person follows' : 'people follow'} you`}
             </b>
-            <div className="small">Buyers who follow you get an email when you list a new batch, at most once a day.</div>
+            {(() => {
+              const f = followers.data
+              const wants = [
+                ...(f.anything ? [`${f.anything} for anything new`] : []),
+                ...Object.entries(f.foods)
+                  .sort((a, b) => b[1] - a[1] || (cat.productBySlug[a[0]]?.sort ?? 0) - (cat.productBySlug[b[0]]?.sort ?? 0))
+                  .map(([slug, n]) => `${n} for ${(cat.productBySlug[slug]?.short_name ?? slug).toLowerCase()}`),
+              ]
+              return wants.length ? (
+                <div className="small">
+                  <b className="text-ink">Asked for an email:</b> {wants.join(' · ')}
+                </div>
+              ) : null
+            })()}
+            <div className="small">
+              Followers pick which of your foods they want an email about. They get at most one email a day, when you list those foods.{' '}
+              <Link to={`/s/${seller?.id}`} className="link text-[13px]!">
+                See your public page →
+              </Link>
+            </div>
           </div>
         </div>
       )}

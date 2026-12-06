@@ -40,8 +40,9 @@ export default function Privacy() {
       <p>What you ordered, the amount, the pickup place and time, and the order status. Sellers see your first name and last initial.</p>
       <h3>Sellers you follow</h3>
       <p>
-        If you follow a seller, we store who you follow and when. Only you can see your list. A seller sees how many people follow them, never who. We also
-        keep whether you want emails about them, when we last emailed you, and a random code for the “Stop these emails” link.
+        If you follow a seller, we store who you follow and when. Only you can see your list. Anyone can see how many people follow a seller, never who. We
+        also keep which of their foods you want emails about, when we last emailed you, and a random code for the “Stop these emails” link. A seller sees
+        how many followers asked about each of their foods, never who.
       </p>
       <h3>Label scans</h3>
       <p>
@@ -80,8 +81,8 @@ export default function Privacy() {
         <li>To work out the Local Root Price Index from sales and price reports, shown only as ranges, never tied to a person.</li>
         <li>To send emails about your orders and your account, such as order updates, seller approvals and password resets.</li>
         <li>
-          If you follow sellers, to email you when they list something new: at most one email a day. Every one has a link that stops them with one tap, and you can
-          turn them off or unfollow in your account.
+          If you follow sellers and pick foods to hear about, to email you when they list those foods: at most one email a day. Following alone sends no email.
+          Every one has a link that stops them with one tap, and you can change or turn them off, or unfollow, in your account.
         </li>
         <li>To keep Local Root secure, including limiting how often sign-ups, orders and label lookups can be made.</li>
         <li>To find and fix problems on the site, from error reports.</li>

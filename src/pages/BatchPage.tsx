@@ -180,10 +180,10 @@ export default function BatchPage() {
         <div className="card">
           <div className="flex items-center gap-2.5">
             <div className={cn('avatar', s.kind === 'farmer' && 'land')}>{initials(s.display_name)}</div>
-            <div className="flex min-w-0 flex-1 flex-col">
+            <Link to={`/s/${s.seller_id}`} className="flex min-w-0 flex-1 flex-col text-ink no-underline">
               <span className="name">{s.display_name}</span>
               <span className="small">{s.story || s.business_name}</span>
-            </div>
+            </Link>
             <FollowButton sellerId={s.seller_id} name={s.display_name} />
           </div>
           <div className="small flex items-center gap-1.5">
@@ -192,9 +192,14 @@ export default function BatchPage() {
           </div>
           <div>{s.available_now ? <span className="badge">{hereNowText(kind)}</span> : <span className="badge soon">Not there right now · call first</span>}</div>
           <CallBox phone={s.phone} />
-          <Link to={`/shop?view=map&pin=${s.seller_id}&focus=${s.seller_id}`} className="link text-[14px]!">
-            See on the map →
-          </Link>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link to={`/s/${s.seller_id}`} className="link text-[14px]!">
+              See {firstName(s.display_name)}’s page →
+            </Link>
+            <Link to={`/shop?view=map&pin=${s.seller_id}&focus=${s.seller_id}`} className="link text-[14px]!">
+              See on the map →
+            </Link>
+          </div>
         </div>
       )}
 

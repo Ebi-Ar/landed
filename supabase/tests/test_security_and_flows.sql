@@ -866,6 +866,13 @@ do $$ begin
   perform pg_temp.expect_error('select public.my_follows()', '%permission denied%');
   perform pg_temp.expect_error('select public.my_follower_count()', '%permission denied%');
   perform pg_temp.expect_error('select private.send_follow_emails()', '%permission denied%');
+  perform pg_temp.expect_error($q$select public.set_follow_notify('20000000-0000-4000-8000-000000000001', true, null)$q$, '%permission denied%');
+  perform pg_temp.expect_error('select public.my_followers()', '%permission denied%');
+  -- A seller's page shows how many follow them (never who) to anyone.
+  assert (public.seller_stats('20000000-0000-4000-8000-000000000001') ->> 'followers')::int >= 1, 'anyone can see how many follow Marc';
+  assert (public.seller_stats('20000000-0000-4000-8000-000000000001') ->> 'listed')::int >= 1, 'and how many batches he has listed';
+  assert public.seller_stats('20000000-0000-4000-8000-000000000001') ->> 'since' is null, 'no start date for an example seller';
+  assert public.seller_stats(gen_random_uuid()) is null, 'nothing for someone who isn''t a seller';
   -- The stop link works without signing in, but only with a real token.
   assert not (public.follow_emails_by_link('nope') ->> 'ok')::boolean, 'a made-up stop link does nothing';
   assert not (public.follow_emails_by_link(repeat('a', 64)) ->> 'ok')::boolean, 'an unknown stop link does nothing';
@@ -881,6 +888,7 @@ declare
 begin
   r := public.follow_seller(nora);
   assert (r ->> 'emails')::boolean and r -> 'sellers' -> 0 ->> 'display_name' = 'Nora Gallant', 'Rita follows Nora: ' || r::text;
+  assert not (r -> 'sellers' -> 0 ->> 'notify_all')::boolean and r -> 'sellers' -> 0 -> 'notify' = '[]'::jsonb, 'following alone asks for no email: ' || r::text;
   r := public.follow_seller(nora);
   assert jsonb_array_length(r -> 'sellers') = 1, 'following twice is still one follow';
   r := public.follow_seller('20000000-0000-4000-8000-000000000001');  -- Marc, an example seller
@@ -890,6 +898,14 @@ begin
   perform pg_temp.expect_error(format($q$insert into public.follows (buyer_id, seller_id) values ('10000000-0000-4000-8000-000000000001', %L)$q$, nora), '%row-level security%');
   perform pg_temp.expect_error('select public.follow_seller(gen_random_uuid())', '%isn’t on Local Root%');
   assert public.my_follower_count() = 0, 'a buyer has no followers';
+  -- Pick the foods to hear about: unknown ones are dropped, and only for sellers you follow.
+  r := public.set_follow_notify(nora, false, array['squash', 'carrots', 'not-a-food']);
+  assert (select notify @> '{squash,carrots}' and cardinality(notify) = 2 and not notify_all from public.follows where seller_id = nora), 'Rita picks squash and carrots: ' || r::text;
+  r := public.set_follow_notify(nora, true, array['squash']);
+  assert (select notify_all and cardinality(notify) = 0 from public.follows where seller_id = nora), 'or anything new';
+  r := public.set_follow_notify(nora, false, '{}');
+  assert (select not notify_all and cardinality(notify) = 0 from public.follows where seller_id = nora), 'or nothing';
+  perform pg_temp.expect_error($q$select public.set_follow_notify('20000000-0000-4000-8000-000000000002', true, null)$q$, '%Follow this seller first%');
 end $$;
 reset role;
 
@@ -904,6 +920,8 @@ begin
   r := public.my_follows();
   assert jsonb_array_length(r -> 'sellers') = 1 and r -> 'sellers' -> 0 ->> 'display_name' = 'Marc Leblanc', 'the demo buyer starts out following Marc: ' || r::text;
   assert (r -> 'sellers' -> 0 ->> 'live')::int > 0, 'with how many batches are for sale';
+  assert r -> 'sellers' -> 0 -> 'notify' = '["smelt", "lobster"]'::jsonb and not (r -> 'sellers' -> 0 ->> 'notify_all')::boolean,
+    'and emails about Marc''s smelt and lobster: ' || r::text;
   perform public.follow_seller(nora);
   perform public.follow_seller('20000000-0000-4000-8000-000000000002');  -- Lise
   select count(*) into v from public.follows;   assert v = 3, 'Sam sees his own three follows, got ' || v;
@@ -955,6 +973,13 @@ begin
   insert into public.batches (seller_id, product_id, qty_total, qty_left, price, status, pickup_place, created_at)
   values (nora, 'squash', 30, 30, 2.5, 'live', 'Dieppe Market parking', d - interval '2 hours'),
          ('20000000-0000-4000-8000-000000000001', 'lobster', 40, 40, 8.5, 'live', 'Pointe-du-Chêne wharf', d - interval '1 hour');
+
+  -- Following alone, or picking only carrots, sends nothing about Nora's squash, and nobody is counted as emailed.
+  assert private.send_follow_emails(d) = 0, 'no email without picked foods';
+  update public.follows set notify = '{carrots}' where buyer_id = '10000000-0000-4000-8000-0000000000fe' and seller_id = nora;
+  assert private.send_follow_emails(d) = 0, 'no email about foods Rita didn''t pick';
+  assert (select last_sent_on from private.follow_emails where buyer_id = '10000000-0000-4000-8000-0000000000fe') is null, 'and Rita isn''t counted as emailed';
+  update public.follows set notify = '{squash,carrots}' where buyer_id = '10000000-0000-4000-8000-0000000000fe' and seller_id = nora;
 
   n := private.send_follow_emails(d);
   assert n = 1, 'one email on day 1, to Rita only, got ' || n;
@@ -1026,6 +1051,7 @@ set role authenticated;
 do $$ begin
   assert not (public.set_follow_emails(false) ->> 'emails')::boolean, 'emails off from Account';
   assert not (public.my_follows() ->> 'emails')::boolean, 'and it stays off';
+  assert (public.set_follow_notify('20000000-0000-4000-8000-000000000001', false, '{lobster}') ->> 'emails')::boolean, 'picking a food turns the emails back on';
 end $$;
 reset role;
 select pg_temp.login('10000000-0000-4000-8000-000000000004');  -- admin
@@ -1033,8 +1059,8 @@ set role authenticated;
 select public.reset_demo();
 reset role;
 do $$ begin
-  assert exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-0000000000fe' and seller_id = '20000000-0000-4000-8000-000000000001'),
-    'a real buyer still follows Marc after the reset';
+  assert exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-0000000000fe' and seller_id = '20000000-0000-4000-8000-000000000001' and notify = '{lobster}'),
+    'a real buyer still follows Marc after the reset, with her picks';
   assert exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-000000000001' and seller_id = '20000000-0000-4000-8000-000000000001'),
     'Sam follows Marc again';
   assert not exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-000000000001' and seller_id = '20000000-0000-4000-8000-000000000002'),
@@ -1043,6 +1069,17 @@ do $$ begin
     'follows of real sellers are untouched';
   assert not exists (select 1 from private.kept_follows), 'nothing left aside';
 end $$;
+
+-- Nora sees which foods her followers asked to hear about (never who).
+select pg_temp.login('10000000-0000-4000-8000-0000000000ff');
+set role authenticated;
+do $$
+declare r jsonb := public.my_followers();
+begin
+  assert (r ->> 'followers')::int = 2 and (r -> 'foods' ->> 'squash')::int = 1 and (r -> 'foods' ->> 'carrots')::int = 1 and (r ->> 'anything')::int = 0,
+    'Nora sees what her followers asked for: ' || r::text;
+end $$;
+reset role;
 
 -- ================================================================ seconds
 -- The example world has seconds apples, listed at about half price.

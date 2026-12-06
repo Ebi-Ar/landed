@@ -63,7 +63,7 @@ export default function StopEmails() {
   if (run.data.emails)
     return (
       <>
-        <PageTitle title="Emails are back on" sub="When sellers you follow list something new, we’ll email you, at most once a day." />
+        <PageTitle title="Emails are back on" sub="When sellers you follow list the foods you picked, we’ll email you, at most once a day." />
         {manage}
       </>
     )

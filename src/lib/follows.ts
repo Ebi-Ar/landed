@@ -14,6 +14,10 @@ export interface FollowedSeller {
   followed_at: string
   /** How many of their batches are for sale now. */
   live: number
+  /** Email me about anything new they list. */
+  notify_all: boolean
+  /** Or only about these foods (products.slug). Neither means no email. */
+  notify: string[]
 }
 
 export interface MyFollows {
@@ -40,30 +44,71 @@ export function useFollows(userId: string | null) {
   })
 }
 
-/** Follow, unfollow, and the email switch. Each answers with the whole list, so every Follow button updates at once. */
+/** Follow, unfollow, the foods to hear about, and the email switch. Each answers with the whole list, so every Follow button updates at once. */
 export function useFollowActions(userId: string | null) {
   const qc = useQueryClient()
   const save = (data: MyFollows) => qc.setQueryData(followsKey(userId), data)
   const toggle = useMutation({
     mutationFn: ({ sellerId, follow }: { sellerId: string; follow: boolean }) =>
       call<MyFollows>(follow ? 'follow_seller' : 'unfollow_seller', { p_seller: sellerId }),
-    onSuccess: save,
+    onSuccess: (data, { sellerId }) => {
+      save(data)
+      qc.invalidateQueries({ queryKey: ['seller-stats', sellerId] })
+    },
   })
   const emails = useMutation({
     mutationFn: (on: boolean) => call<MyFollows>('set_follow_emails', { p_on: on }),
     onSuccess: save,
   })
-  return { toggle, emails }
+  const notify = useMutation({
+    mutationFn: ({ sellerId, all, products }: { sellerId: string; all: boolean; products: string[] }) =>
+      call<MyFollows>('set_follow_notify', { p_seller: sellerId, p_all: all, p_products: products }),
+    onSuccess: save,
+  })
+  return { toggle, emails, notify }
 }
 
-/** How many people follow this seller (the seller's own count; never who). */
-export function useFollowerCount(sellerId: string | undefined) {
+/** What a seller's public page shows: followers (how many, never who), batches listed, and since when. */
+export interface SellerStats {
+  followers: number
+  listed: number
+  /** When they joined; missing for example sellers. */
+  since: string | null
+}
+
+export function useSellerStats(sellerId: string | undefined) {
   return useQuery({
-    queryKey: ['followers', sellerId],
-    queryFn: () => call<number>('my_follower_count'),
+    queryKey: ['seller-stats', sellerId],
+    queryFn: () => call<SellerStats | null>('seller_stats', { p_seller: sellerId }),
     enabled: Boolean(sellerId),
     staleTime: 60_000,
   })
+}
+
+/** For the seller: how many follow them, and which foods their followers asked to hear about. */
+export interface MyFollowers {
+  followers: number
+  /** Followers who want an email about anything new. */
+  anything: number
+  /** Followers who picked each food (products.slug → how many). */
+  foods: Record<string, number>
+}
+
+export function useMyFollowers(sellerId: string | undefined) {
+  return useQuery({
+    queryKey: ['my-followers', sellerId],
+    queryFn: () => call<MyFollowers>('my_followers'),
+    enabled: Boolean(sellerId),
+    staleTime: 60_000,
+  })
+}
+
+/** "Smelt and lobster", "anything new", or nothing: what a follower gets emails about. */
+export function notifyText(f: Pick<FollowedSeller, 'notify_all' | 'notify'>, nameOf: (slug: string) => string) {
+  if (f.notify_all) return 'anything new'
+  const names = f.notify.map((s) => nameOf(s).toLowerCase())
+  if (!names.length) return null
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
 /** Example accounts (@example.com) never get email. */

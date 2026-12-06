@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { ChevronRight, FileText, Info, LayoutDashboard, LifeBuoy, LogOut, Shield, ShoppingBag, Store } from 'lucide-react'
+import { Bell, BellRing, ChevronRight, FileText, Info, LayoutDashboard, LifeBuoy, LogOut, Shield, ShoppingBag, Store } from 'lucide-react'
+import { NotifyPicker } from '@/components/NotifyPicker'
 import { Alert, ErrorNote, PageTitle, Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { isExampleEmail, useFollowActions, useFollows } from '@/lib/follows'
+import { isExampleEmail, notifyText, useFollowActions, useFollows } from '@/lib/follows'
+import { useCatalog } from '@/lib/queries'
 import { firstName, initials } from '@/lib/format'
 import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/cn'
 
-/** The sellers I follow, each with Unfollow, and the switch for the daily email. */
+/** The sellers I follow, each with the foods I get emails about and Unfollow, and the switch for all those emails. */
 function FollowedSellers() {
   const auth = useAuth()
   const follows = useFollows(auth.userId)
   const { toggle, emails } = useFollowActions(auth.userId)
+  const cat = useCatalog()
   const toast = useToast()
+  const [picking, setPicking] = useState<{ id: string; name: string } | null>(null)
   const list = follows.data?.sellers ?? []
   const emailsOn = emails.isPending && emails.variables !== undefined ? emails.variables : (follows.data?.emails ?? true)
   return (
@@ -27,7 +31,7 @@ function FollowedSellers() {
         <ErrorNote error={follows.error} />
       ) : !list.length ? (
         <p className="small m-0">
-          Tap <b>Follow</b> on a seller’s pin or listing to hear when they list something new.{' '}
+          Tap <b>Follow</b> on a seller’s page, pin or listing. Then pick which of their foods you want an email about.{' '}
           <Link to="/shop?view=map" className="link text-[14px]!">
             Find sellers
           </Link>
@@ -37,12 +41,26 @@ function FollowedSellers() {
           {list.map((s) => (
             <li key={s.seller_id} className="flex items-center gap-2.5">
               <div className={cn('avatar size-[38px]! text-[13px]!', s.kind === 'farmer' && 'land')}>{initials(s.display_name)}</div>
-              <Link to={`/shop?view=map&pin=${s.seller_id}&focus=${s.seller_id}`} className="flex min-w-0 flex-1 flex-col text-ink no-underline">
+              <Link to={`/s/${s.seller_id}`} className="flex min-w-0 flex-1 flex-col text-ink no-underline">
                 <span className="name truncate">{s.display_name}</span>
                 <span className="small truncate">
                   {[s.area_label, s.live ? `${s.live} for sale now` : 'Nothing for sale right now'].filter(Boolean).join(' · ')}
                 </span>
+                <span className="small truncate">
+                  {(() => {
+                    const about = notifyText(s, (slug) => cat.productBySlug[slug]?.short_name ?? slug)
+                    return about ? `Emails about ${about}` : 'No emails'
+                  })()}
+                </span>
               </Link>
+              <button
+                type="button"
+                className="btn sm alt w-auto! px-2.5!"
+                aria-label={`Change emails about ${s.display_name}`}
+                onClick={() => setPicking({ id: s.seller_id, name: s.display_name })}
+              >
+                {s.notify_all || s.notify.length ? <BellRing /> : <Bell />}
+              </button>
               <button
                 type="button"
                 className="btn sm alt"
@@ -64,24 +82,25 @@ function FollowedSellers() {
       {list.length > 0 && (
         <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
           <div>
-            <b>Email me when they list something</b>
+            <b>Emails about sellers you follow</b>
             <div className="small">
-              At most one email a day, with what’s new.
+              Only about the foods you picked, and at most one email a day.
               {isExampleEmail(auth.email) ? ' Example accounts never get email.' : ' Each one has a link to stop them.'}
             </div>
           </div>
           <Switch
             on={emailsOn}
-            label="Email me when sellers I follow list something"
+            label="Emails about sellers you follow"
             onChange={(v) =>
               emails.mutate(v, {
-                onSuccess: () => toast(v ? 'Emails on. At most one a day.' : 'No more emails about sellers you follow'),
+                onSuccess: () => toast(v ? 'Emails on, for the foods you picked. At most one a day.' : 'No more emails about sellers you follow'),
                 onError: (e) => toast(errorMessage(e)),
               })
             }
           />
         </div>
       )}
+      {picking && <NotifyPicker sellerId={picking.id} name={picking.name} open onClose={() => setPicking(null)} />}
     </section>
   )
 }

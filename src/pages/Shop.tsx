@@ -221,7 +221,7 @@ export default function Shop() {
                     <b>{followed.size ? 'Nothing for sale from sellers you follow right now' : 'You don’t follow any sellers yet'}</b>
                     <p className="small m-0">
                       {followed.size
-                        ? 'Tap the bell next to Following on a seller’s page to get an email when they list the foods you pick.'
+                        ? 'Tap the bell next to Following on a seller’s page to get notified when they list.'
                         : 'Tap Follow on a seller’s page to see what they list here.'}
                     </p>
                   </>

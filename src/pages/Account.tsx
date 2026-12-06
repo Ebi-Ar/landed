@@ -12,7 +12,7 @@ import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/cn'
 
-/** The sellers I follow, each with the foods I get emails about and Unfollow, and the switch for all those emails. */
+/** The sellers I follow, each with its notifications bell and Unfollow, and the switch for all those notifications. */
 function FollowedSellers() {
   const auth = useAuth()
   const follows = useFollows(auth.userId)
@@ -31,7 +31,7 @@ function FollowedSellers() {
         <ErrorNote error={follows.error} />
       ) : !list.length ? (
         <p className="small m-0">
-          Tap <b>Follow</b> on a seller’s page, pin or listing. Then pick which of their foods you want an email about.{' '}
+          Tap <b>Follow</b> on a seller’s page, pin or listing. Then tap the bell to get notified when they list.{' '}
           <Link to="/shop?view=map" className="link text-[14px]!">
             Find sellers
           </Link>
@@ -49,14 +49,14 @@ function FollowedSellers() {
                 <span className="small truncate">
                   {(() => {
                     const about = notifyText(s, (slug) => cat.productBySlug[slug]?.short_name ?? slug)
-                    return about ? `Emails about ${about}` : 'No emails'
+                    return about ? `Notified about ${about}` : 'Notifications off'
                   })()}
                 </span>
               </Link>
               <button
                 type="button"
                 className="btn sm alt w-auto! px-2.5!"
-                aria-label={`Change emails about ${s.display_name}`}
+                aria-label={`Notifications from ${s.display_name}`}
                 onClick={() => setPicking({ id: s.seller_id, name: s.display_name })}
               >
                 {s.notify_all || s.notify.length ? <BellRing /> : <Bell />}
@@ -82,18 +82,18 @@ function FollowedSellers() {
       {list.length > 0 && (
         <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
           <div>
-            <b>Emails about sellers you follow</b>
+            <b>Notifications from sellers you follow</b>
             <div className="small">
-              Only about the foods you picked, and at most one email a day.
+              By email, only for the foods you picked, at most one a day.
               {isExampleEmail(auth.email) ? ' Example accounts never get email.' : ' Each one has a link to stop them.'}
             </div>
           </div>
           <Switch
             on={emailsOn}
-            label="Emails about sellers you follow"
+            label="Notifications from sellers you follow"
             onChange={(v) =>
               emails.mutate(v, {
-                onSuccess: () => toast(v ? 'Emails on, for the foods you picked. At most one a day.' : 'No more emails about sellers you follow'),
+                onSuccess: () => toast(v ? 'Notifications on, for the foods you picked' : 'Notifications from sellers you follow are off'),
                 onError: (e) => toast(errorMessage(e)),
               })
             }

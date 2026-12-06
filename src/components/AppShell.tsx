@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ChartLine, CircleUser, LayoutDashboard, Plus, ScanLine, ShoppingBag, Store, Sun, User, type LucideIcon } from 'lucide-react'
 import { AccountMenu } from './AccountMenu'
+import { FollowerBell } from './FollowerBell'
 import { Logo } from './Logo'
 import { PreviewBanner } from './PreviewBanner'
 import { SiteFooter } from './SiteFooter'
@@ -66,7 +67,7 @@ function ModeSwitch({ selling }: { selling: boolean }) {
             type="button"
             aria-pressed={on}
             onClick={() => !on && navigate(m === 'Selling' ? '/sell' : '/shop')}
-            className={cn('rounded-full px-3 py-[5px] text-[13.5px] font-semibold', on ? 'bg-ink text-surface' : 'text-muted hover:text-ink')}
+            className={cn('rounded-full px-2.5 py-[5px] text-[13.5px] font-semibold lg:px-3', on ? 'bg-ink text-surface' : 'text-muted hover:text-ink')}
           >
             {m}
           </button>
@@ -153,9 +154,10 @@ export function AppShell() {
     <div className="flex min-h-dvh flex-col">
       <PreviewBanner />
       <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-surface/85">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-6 px-4 lg:h-16 lg:px-6">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 px-4 lg:h-16 lg:gap-6 lg:px-6">
           <Link to="/" aria-label="Local Root home" className="flex-none">
-            <Logo />
+            {/* The seller app's top bar also has the bell: on the narrowest phones, the mark alone. */}
+            <Logo textClassName={selling ? 'max-[374px]:hidden' : undefined} />
           </Link>
           <nav className="hidden items-center lg:flex" aria-label={selling ? 'Selling' : 'Buying'}>
             {tabs
@@ -165,7 +167,8 @@ export function AppShell() {
               ))}
             {isAdmin && !selling && <TopLink tab={{ to: '/admin', label: 'Admin', icon: LayoutDashboard }} />}
           </nav>
-          <div className="ml-auto flex items-center gap-2.5">
+          <div className="ml-auto flex items-center gap-1.5 lg:gap-2.5">
+            {selling && <FollowerBell />}
             <ModeSwitch selling={selling} />
             {!isSeller && !selling && (
               <Link to="/sell/join" className="btn sm ghost hidden lg:inline-flex">

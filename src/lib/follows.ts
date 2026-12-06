@@ -85,13 +85,9 @@ export function useSellerStats(sellerId: string | undefined) {
   })
 }
 
-/** For the seller: how many follow them, and which foods their followers asked to hear about. */
+/** For the seller: how many people follow them. Nothing else. */
 export interface MyFollowers {
   followers: number
-  /** Followers who want an email about anything new. */
-  anything: number
-  /** Followers who picked each food (products.slug → how many). */
-  foods: Record<string, number>
 }
 
 export function useMyFollowers(sellerId: string | undefined) {
@@ -100,6 +96,37 @@ export function useMyFollowers(sellerId: string | undefined) {
     queryFn: () => call<MyFollowers>('my_followers'),
     enabled: Boolean(sellerId),
     staleTime: 60_000,
+  })
+}
+
+/** A notification in the seller's bell. For now only new followers: when, never who. */
+export interface FollowerNotice {
+  at: string
+  /** Since the seller last opened the bell. */
+  new: boolean
+}
+export interface FollowerNotices {
+  unseen: number
+  items: FollowerNotice[]
+}
+
+/** The seller's bell (last 60 days). Checks again every few minutes while the app is open. */
+export function useFollowerNotices(sellerId: string | undefined) {
+  return useQuery({
+    queryKey: ['follower-notices', sellerId],
+    queryFn: () => call<FollowerNotices | null>('my_follower_notices'),
+    enabled: Boolean(sellerId),
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+  })
+}
+
+/** The seller opened the bell: nothing is new any more. */
+export function useSeenFollowerNotices(sellerId: string | undefined) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => call<null>('seen_follower_notices'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['follower-notices', sellerId] }),
   })
 }
 

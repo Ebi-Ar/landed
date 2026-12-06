@@ -42,7 +42,7 @@ export default function Privacy() {
       <p>
         If you follow a seller, we store who you follow and when. Only you can see your list. Anyone can see how many people follow a seller, never who. We
         also keep which of their foods you want emails about, when we last emailed you, and a random code for the “Stop these emails” link. A seller sees
-        how many followers asked about each of their foods, never who.
+        only how many people follow them, and a notification when someone new follows, never who.
       </p>
       <h3>Label scans</h3>
       <p>

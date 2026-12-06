@@ -858,9 +858,16 @@ do $$ begin
 end $$;
 
 -- ================================================================ follow a seller
+do $$ begin
+  assert (select count(*) from public.follows) = 1
+     and exists (select 1 from public.follows where buyer_id = '10000000-0000-4000-8000-000000000001' and seller_id = '20000000-0000-4000-8000-000000000001'),
+    'the only follow to start with is the demo one: Sam follows Marc';
+end $$;
 select pg_temp.login(null);
 set role anon;
 do $$ begin
+  perform pg_temp.expect_error('select public.my_follower_notices()', '%permission denied%');
+  perform pg_temp.expect_error('select public.seen_follower_notices()', '%permission denied%');
   perform pg_temp.expect_error('select * from public.follows', '%permission denied%');
   perform pg_temp.expect_error($q$select public.follow_seller('20000000-0000-4000-8000-000000000001')$q$, '%permission denied%');
   perform pg_temp.expect_error('select public.my_follows()', '%permission denied%');
@@ -906,6 +913,9 @@ begin
   r := public.set_follow_notify(nora, false, '{}');
   assert (select not notify_all and cardinality(notify) = 0 from public.follows where seller_id = nora), 'or nothing';
   perform pg_temp.expect_error($q$select public.set_follow_notify('20000000-0000-4000-8000-000000000002', true, null)$q$, '%Follow this seller first%');
+  -- The seller's bell is for sellers.
+  assert public.my_follower_notices() is null, 'a buyer has no seller notifications';
+  perform pg_temp.expect_error('select public.seen_follower_notices()', '%Only sellers%');
 end $$;
 reset role;
 
@@ -1070,14 +1080,23 @@ do $$ begin
   assert not exists (select 1 from private.kept_follows), 'nothing left aside';
 end $$;
 
--- Nora sees which foods her followers asked to hear about (never who).
+-- Nora sees how many people follow her, and nothing else: not who, not what they picked.
 select pg_temp.login('10000000-0000-4000-8000-0000000000ff');
 set role authenticated;
 do $$
 declare r jsonb := public.my_followers();
 begin
-  assert (r ->> 'followers')::int = 2 and (r -> 'foods' ->> 'squash')::int = 1 and (r -> 'foods' ->> 'carrots')::int = 1 and (r ->> 'anything')::int = 0,
-    'Nora sees what her followers asked for: ' || r::text;
+  assert r = '{"followers": 2}'::jsonb, 'Nora sees only her follower count: ' || r::text;
+  -- Her bell: two new followers, newest first, only when they followed.
+  r := public.my_follower_notices();
+  assert (r ->> 'unseen')::int = 2 and jsonb_array_length(r -> 'items') = 2, 'Nora has two new followers: ' || r::text;
+  assert (r -> 'items' -> 0 ->> 'at')::timestamptz >= (r -> 'items' -> 1 ->> 'at')::timestamptz, 'newest first';
+  assert (select bool_and((i ->> 'new')::boolean and (select count(*) from jsonb_object_keys(i)) = 2) from jsonb_array_elements(r -> 'items') i),
+    'both new, and nothing but when and new: ' || r::text;
+  perform public.seen_follower_notices();
+  r := public.my_follower_notices();
+  assert (r ->> 'unseen')::int = 0 and jsonb_array_length(r -> 'items') = 2, 'after opening the bell nothing is new: ' || r::text;
+  assert not (select bool_or((i ->> 'new')::boolean) from jsonb_array_elements(r -> 'items') i), 'and no item is marked new';
 end $$;
 reset role;
 

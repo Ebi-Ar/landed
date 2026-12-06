@@ -11,10 +11,11 @@ import { firstName } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
 /**
- * Follow / Following for one seller, like on Instagram. Following sends no
- * email by itself: right after following, a sheet asks which of their foods
- * to get an email about, and the bell next to Following changes that later.
- * Signed out, it goes to sign-in and back. Hidden on the seller's own pages.
+ * Follow / Following for one seller, like on Instagram. Following only
+ * follows. Once following, the bell next to Following is where the buyer
+ * turns on notifications themselves: for some of the seller's foods, or for
+ * anything new. Signed out, it goes to sign-in and back. Hidden on the
+ * seller's own pages.
  */
 export function FollowButton({ sellerId, name, className, wide }: { sellerId: string; name: string; className?: string; wide?: boolean }) {
   const auth = useAuth()
@@ -23,7 +24,7 @@ export function FollowButton({ sellerId, name, className, wide }: { sellerId: st
   const { toggle } = useFollowActions(auth.userId)
   const cat = useCatalog()
   const toast = useToast()
-  const [picker, setPicker] = useState<null | 'new' | 'edit'>(null)
+  const [picker, setPicker] = useState(false)
 
   if (auth.seller?.id === sellerId) return null
   if (!auth.userId)
@@ -57,7 +58,7 @@ export function FollowButton({ sellerId, name, className, wide }: { sellerId: st
           toggle.mutate(
             { sellerId, follow: !following },
             {
-              onSuccess: () => (following ? toast(`You unfollowed ${who}`) : setPicker('new')),
+              onSuccess: () => toast(following ? `You unfollowed ${who}` : `You follow ${who}. Tap the bell to get notified when ${who} lists.`),
               onError: (e) => toast(errorMessage(e)),
             },
           )
@@ -70,14 +71,14 @@ export function FollowButton({ sellerId, name, className, wide }: { sellerId: st
         <button
           type="button"
           className={cn('btn sm alt w-auto! px-2.5!', about && 'text-tide!')}
-          aria-label={about ? `Emails about ${who}: ${about}. Change` : `Get an email when ${who} lists a food you like`}
-          title={about ? `Emails about ${about}` : 'No emails. Tap to pick foods'}
-          onClick={() => setPicker('edit')}
+          aria-label={about ? `Notifications from ${who} on: ${about}. Change` : `Turn on notifications from ${who}`}
+          title={about ? `Notified about ${about}` : 'Notifications off. Tap to turn on'}
+          onClick={() => setPicker(true)}
         >
           {about ? <BellRing /> : <Bell />}
         </button>
       )}
-      <NotifyPicker sellerId={sellerId} name={name} open={picker !== null} justFollowed={picker === 'new'} onClose={() => setPicker(null)} />
+      <NotifyPicker sellerId={sellerId} name={name} open={picker} onClose={() => setPicker(false)} />
     </div>
   )
 }

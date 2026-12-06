@@ -94,22 +94,7 @@ export default function Today() {
                 ? 'No followers yet'
                 : `${followers.data.followers} ${followers.data.followers === 1 ? 'person follows' : 'people follow'} you`}
             </b>
-            {(() => {
-              const f = followers.data
-              const wants = [
-                ...(f.anything ? [`${f.anything} for anything new`] : []),
-                ...Object.entries(f.foods)
-                  .sort((a, b) => b[1] - a[1] || (cat.productBySlug[a[0]]?.sort ?? 0) - (cat.productBySlug[b[0]]?.sort ?? 0))
-                  .map(([slug, n]) => `${n} for ${(cat.productBySlug[slug]?.short_name ?? slug).toLowerCase()}`),
-              ]
-              return wants.length ? (
-                <div className="small">
-                  <b className="text-ink">Asked for an email:</b> {wants.join(' · ')}
-                </div>
-              ) : null
-            })()}
             <div className="small">
-              Followers pick which of your foods they want an email about. They get at most one email a day, when you list those foods.{' '}
               <Link to={`/s/${seller?.id}`} className="link text-[13px]!">
                 See your public page →
               </Link>

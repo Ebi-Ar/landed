@@ -11,11 +11,11 @@ export function LogoMark({ size = 26, className }: { size?: number; className?: 
   )
 }
 
-export function Logo({ size = 26, className }: { size?: number; className?: string }) {
+export function Logo({ size = 26, className, textClassName }: { size?: number; className?: string; textClassName?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-[7px] font-display text-[20px] font-bold tracking-[-0.02em] text-ink', className)}>
       <LogoMark size={size} />
-      Local Root
+      <span className={textClassName}>Local Root</span>
     </span>
   )
 }

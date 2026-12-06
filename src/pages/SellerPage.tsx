@@ -147,7 +147,7 @@ export default function SellerPage() {
             return p ? <BatchCard key={b.id} batch={b} product={p} seller={s} distance={d} price={summary?.[p.slug]} /> : null
           })
         ) : (
-          <p className="sub m-0">Nothing listed right now. Follow them and pick foods to get an email when they list.</p>
+          <p className="sub m-0">Nothing listed right now. Follow them and tap the bell to get notified when they list.</p>
         )}
       </section>
 

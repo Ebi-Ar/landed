@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Tag, Users } from 'lucide-react'
+import { ChevronRight, Recycle, Tag, Users } from 'lucide-react'
 import { BatchCard } from '@/components/BatchCard'
 import { ChangeText } from '@/components/FairBadge'
 import { PendingNote } from '@/components/PendingNote'
@@ -101,6 +101,23 @@ export default function Today() {
             </div>
           </div>
         </div>
+      )}
+
+      {isApprovedSeller && (
+        <Link to="/sell/leftovers" className="card flex-row! items-start gap-3! p-3! text-inherit no-underline">
+          <Recycle className="mt-0.5 size-5 flex-none text-kelp" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <b>Nothing wasted</b>
+            <span className="small">
+              {seller.kind === 'fisher'
+                ? 'Shells, fish heads or dead lobster? Post them for farms to compost.'
+                : seller.kind === 'farmer'
+                  ? 'Get shells and fish waste for compost, or post spoiled produce for animals.'
+                  : 'Post shells, fish waste or spoiled produce for farms, or ask for theirs.'}
+            </span>
+          </div>
+          <ChevronRight className="mt-0.5 size-4 flex-none text-muted" />
+        </Link>
       )}
 
       {products.length > 0 && (

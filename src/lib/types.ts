@@ -36,6 +36,8 @@ export interface Seller {
   is_sample: boolean
   /** Applied without a farm registration (voluntary in NB); checked by the team another way. */
   small_producer: boolean
+  /** Local Root lists for them after talking with them, and handles their orders. */
+  managed: boolean
   created_at: string
 }
 
@@ -79,6 +81,8 @@ export interface DirectorySeller {
   licensed: boolean
   /** No farm registration; checked by the team another way. */
   small_producer: boolean
+  /** Local Root lists for them: they don't use technology. */
+  managed: boolean
 }
 
 export interface Product {
@@ -100,6 +104,8 @@ export interface Product {
   rules_note: string | null
   rules_checked_on: string | null
   rules_source: string | null
+  /** About how much one unit weighs, in kg. */
+  kg_per_unit: number | null
 }
 
 /** A season window as month-day pairs ('08-10' to '10-12'); area null = the whole province. */
@@ -261,4 +267,27 @@ export interface LabelLookup {
   scans?: { count: number; devices: number; cities: string[] }
   warnings?: { copied: boolean; too_many: boolean; far: boolean; far_cities: string[]; late: boolean }
   sold?: { to: string; at: string | null } | null
+}
+
+export type BuyerLicenceStatus = 'pending' | 'approved' | 'rejected'
+
+/** A seafood buyer's licence. A checked one lifts the daily seafood limit. */
+export interface BuyerLicence {
+  profile_id: string
+  business_name: string
+  licence_number: string | null
+  photo_path: string | null
+  status: BuyerLicenceStatus
+  team_note: string | null
+  submitted_at: string
+  checked_at: string | null
+}
+
+/** How much fish and seafood I can still order today. */
+export interface SeafoodToday {
+  licence: BuyerLicenceStatus | null
+  licensed: boolean
+  limit_kg: number
+  used_kg: number
+  left_kg: number
 }

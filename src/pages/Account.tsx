@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellRing, ChevronRight, FileText, Info, LayoutDashboard, LifeBuoy, LogOut, Shield, ShoppingBag, Store } from 'lucide-react'
+import { DOCS_BUCKET, LicencePhoto } from '@/components/LicencePhoto'
 import { NotifyPicker } from '@/components/NotifyPicker'
 import { Alert, ErrorNote, PageTitle, Switch } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
+import { kgText, useMyLicence, useSeafoodToday } from '@/lib/buyers'
 import { isExampleEmail, notifyText, useFollowActions, useFollows } from '@/lib/follows'
 import { useCatalog } from '@/lib/queries'
-import { firstName, initials } from '@/lib/format'
+import { firstName, initials, shortDate } from '@/lib/format'
 import { errorMessage, supabase } from '@/lib/supabase'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/cn'
@@ -105,6 +107,146 @@ function FollowedSellers() {
   )
 }
 
+/**
+ * A seafood buyer's licence lifts the daily seafood limit. Restaurants, stores
+ * and fish plants send theirs; the team checks it and deletes the photo.
+ */
+function SeafoodLicence() {
+  const auth = useAuth()
+  const lic = useMyLicence(auth.userId)
+  const today = useSeafoodToday(Boolean(auth.userId))
+  const qc = useQueryClient()
+  const toast = useToast()
+  const { hash } = useLocation()
+  const ref = useRef<HTMLElement>(null)
+  const [editing, setEditing] = useState(false)
+  const [business, setBusiness] = useState('')
+  const [number, setNumber] = useState('')
+  const [photo, setPhoto] = useState<string | null>(null)
+  const limit = kgText(today.data?.limit_kg ?? 50)
+  const l = lic.data
+
+  // Links from an order page land here.
+  useEffect(() => {
+    if (hash === '#licence' && !lic.isLoading) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [hash, lic.isLoading])
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['buyer-licence'] })
+    qc.invalidateQueries({ queryKey: ['seafood-today'] })
+  }
+  const send = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('submit_buyer_licence', { p_business: business, p_number: number, p_photo: photo })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      refresh()
+      setEditing(false)
+      toast('Sent. The team will check it, usually within a day.')
+    },
+  })
+  const remove = useMutation({
+    mutationFn: async () => {
+      if (l?.photo_path) await supabase.storage.from(DOCS_BUCKET).remove([l.photo_path])
+      const { error } = await supabase.rpc('withdraw_buyer_licence')
+      if (error) throw error
+    },
+    onSuccess: () => {
+      refresh()
+      toast('Licence removed')
+    },
+  })
+  const startEditing = () => {
+    setBusiness(l?.business_name ?? '')
+    setNumber(l?.licence_number ?? '')
+    setPhoto(l?.photo_path ?? null)
+    setEditing(true)
+  }
+
+  return (
+    <section ref={ref} id="licence" className="card scroll-mt-20" aria-labelledby="licence-title">
+      <h2 id="licence-title">Seafood buyer’s licence</h2>
+      {lic.isLoading ? (
+        <div className="h-14 animate-pulse rounded-xl bg-surface-2" aria-busy="true" aria-label="Loading your licence" />
+      ) : lic.error ? (
+        <ErrorNote error={lic.error} />
+      ) : editing ? (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send.mutate()
+          }}
+        >
+          <label className="field">
+            Business name on the licence
+            <input value={business} onChange={(e) => setBusiness(e.target.value)} autoComplete="organization" placeholder="Le Coquillage" required />
+          </label>
+          <label className="field">
+            Licence number
+            <input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="As it’s written on the licence" />
+          </label>
+          <div className="flex flex-col gap-1">
+            <span className="text-[14px] font-semibold">Photo of the licence</span>
+            {auth.userId && <LicencePhoto userId={auth.userId} path={photo} onChange={setPhoto} what="seafood buyer’s licence" />}
+          </div>
+          <p className="small m-0">Add the number, a photo, or both. Only you and the Local Root team see them, and the team deletes the photo once it’s checked.</p>
+          {send.error && <Alert tone="bad">{errorMessage(send.error)}</Alert>}
+          <div className="flex gap-2">
+            <button className="btn" disabled={send.isPending}>
+              {send.isPending ? 'Sending…' : 'Send it to the team'}
+            </button>
+            <button type="button" className="btn alt w-auto!" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : !l ? (
+        <>
+          <p className="small m-0">
+            Buying for a restaurant, store or fish plant? Without a seafood buyer’s licence, each buyer can order up to {limit} of fish and seafood a day. Add your licence and the
+            team checks it.
+          </p>
+          <button type="button" className="btn alt w-fit!" onClick={startEditing}>
+            Add your licence
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <b>{l.business_name}</b>
+              <div className="small">{l.licence_number ? `Licence ${l.licence_number}` : 'Photo of the licence'}</div>
+            </div>
+            <span className={`badge ${l.status === 'approved' ? '' : l.status === 'pending' ? 'warn' : 'bad'}`}>
+              {l.status === 'approved' ? 'Checked' : l.status === 'pending' ? 'Waiting for a check' : 'Not checked'}
+            </span>
+          </div>
+          <p className="small m-0">
+            {l.status === 'approved'
+              ? 'No daily limit on fish and seafood for you.'
+              : l.status === 'pending'
+                ? `Sent ${shortDate(l.submitted_at)}. Until the team checks it, the ${limit} a day limit still applies.`
+                : `${l.team_note ?? 'The team couldn’t check this licence.'} You can still order up to ${limit} of fish and seafood a day.`}
+          </p>
+          {remove.error && <Alert tone="bad">{errorMessage(remove.error)}</Alert>}
+          <div className="flex flex-wrap gap-2">
+            {l.status !== 'approved' && (
+              <button type="button" className="btn alt sm w-auto!" onClick={startEditing}>
+                {l.status === 'rejected' ? 'Send it again' : 'Change it'}
+              </button>
+            )}
+            <button type="button" className="btn alt sm w-auto!" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              Remove
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
 export default function Account() {
   const auth = useAuth()
   const navigate = useNavigate()
@@ -150,6 +292,7 @@ export default function Account() {
         </button>
       </form>
       <FollowedSellers />
+      <SeafoodLicence />
       <nav aria-label="More" className="card gap-0! p-1.5!">
         {[
           ...(auth.isSeller ? [['Seller dashboard', '/sell', Store]] : [['Sell on Local Root', '/sell/join', Store]]),

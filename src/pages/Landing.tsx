@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, ChartLine, Check, MapPin, Phone, ScanLine, ShieldCheck, ShoppingBag, Tag } from 'lucide-react'
 import { PublicLayout } from '@/components/PublicLayout'
+import { ImpactCounter } from '@/components/ImpactCounter'
 import { ProductIcon } from '@/components/ProductIcon'
 import { useAuth } from '@/lib/auth'
 import { EXAMPLE_LABEL } from '@/lib/demo'
@@ -91,6 +92,8 @@ export default function Landing() {
           ))}
         </ol>
       </section>
+
+      <ImpactCounter />
 
       {/* Labels */}
       <section className="bg-ink text-surface">

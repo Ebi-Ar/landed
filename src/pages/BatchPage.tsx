@@ -8,6 +8,7 @@ import { FollowButton } from '@/components/FollowButton'
 import { ProductTile } from '@/components/ProductIcon'
 import { Alert, BackLink, ErrorNote, Loading } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
+import { kgText, useSeafoodToday } from '@/lib/buyers'
 import { useBuyerLocation } from '@/lib/location'
 import { useBatch, useCatalog, usePriceIndex } from '@/lib/queries'
 import { errorMessage, photoUrl, supabase } from '@/lib/supabase'
@@ -33,10 +34,18 @@ export default function BatchPage() {
   const p = b ? cat.productBySlug[b.product_id] : undefined
   useTitle(p ? p.name : 'Listing')
   const s = b ? cat.sellerById[b.seller_id] : undefined
+  const mine = Boolean(b) && auth.seller?.id === b?.seller_id
+
+  // Fish and seafood: up to the daily limit, unless the buyer has a checked licence.
+  const seafood = useSeafoodToday(Boolean(auth.userId) && p?.category === 'sea' && b?.status === 'live' && !mine)
+  const limited = Boolean(seafood.data && !seafood.data.licensed)
+  const unitKg = p ? (p.kg_per_unit ?? (p.unit === 'lb' ? 0.454 : 1)) : 1
+  const limitMax = limited ? Math.floor((seafood.data!.left_kg + 0.001) / unitKg) : Infinity
+  const max = b ? Math.min(Number(b.qty_left), limitMax) : 1
 
   useEffect(() => {
-    if (b && qty > Number(b.qty_left)) setQty(Math.max(1, Math.floor(Number(b.qty_left))))
-  }, [b, qty])
+    if (b && qty > max && max >= 1) setQty(Math.floor(max))
+  }, [b, qty, max])
 
   const order = useMutation({
     mutationFn: async () => {
@@ -46,6 +55,7 @@ export default function BatchPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] })
+      qc.invalidateQueries({ queryKey: ['seafood-today'] })
       toast(`Order sent to ${s ? firstName(s.display_name) : 'the seller'}. You’ll see updates here.`)
       navigate('/orders')
     },
@@ -67,14 +77,15 @@ export default function BatchPage() {
   const sum = summary?.[p.slug]
   const kind = s ? pinKind(s) : 'pickup'
   const PinIcon = kind === 'wharf' ? Anchor : kind === 'farm' ? Warehouse : MapPin
-  const mine = auth.seller?.id === b.seller_id
   const checksOk = b.check_results.length > 0 && b.check_results.every((c) => c.ok)
   const options = [
     { k: 'pin', t: s?.place_name ?? b.pickup_place, d: s ? `${pinWord(kind)} · ${s.hours_text}` : 'Seller’s pickup place' },
     ...(s?.market_ids ?? []).map((m) => ({ k: 'market:' + m, t: cat.marketById[m]?.name ?? m, d: `Market · ${cat.marketById[m]?.days_text ?? ''}` })),
   ]
+  const listedByUs = b.check_results.some((c) => c.key === 'listed_by')
   const step = 1
   const total = Number(b.price) * qty
+  const atLimit = limited && qty >= limitMax
 
   return (
     <>
@@ -131,6 +142,7 @@ export default function BatchPage() {
                 {s?.small_producer
                   ? 'Local Root checked them when they joined. They don’t have a farm registration, which is voluntary in New Brunswick.'
                   : `${s?.verified_note ?? 'Checked by Local Root'} when they joined`}
+                {s?.managed ? ' They don’t use a phone or computer, so Local Root lists their food for them.' : ''}
               </div>
             </div>
           </li>
@@ -138,7 +150,13 @@ export default function BatchPage() {
             <i>{checksOk && <Check strokeWidth={3} />}</i>
             <div>
               <b>Verified listing</b>
-              <div className="small">{checksOk ? 'Passed the automatic checks: season, place, time and photo' : 'Waiting for the automatic checks'}</div>
+              <div className="small">
+                {!checksOk
+                  ? 'Waiting for the automatic checks'
+                  : listedByUs
+                    ? 'Listed by Local Root after talking with the seller. Season and amount checked.'
+                    : 'Passed the automatic checks: season, place, time and photo'}
+              </div>
             </div>
           </li>
           <li className="wait">
@@ -169,7 +187,7 @@ export default function BatchPage() {
             <div>
               <b>Labelled and listed on Local Root</b>
               <span>
-                by {s?.display_name ?? 'the seller'} · {qtyText(b.qty_total, p.unit)} in this batch
+                {listedByUs ? `by Local Root, for ${s?.display_name ?? 'the seller'}` : `by ${s?.display_name ?? 'the seller'}`} · {qtyText(b.qty_total, p.unit)} in this batch
               </span>
             </div>
           </li>
@@ -214,11 +232,21 @@ export default function BatchPage() {
               <output aria-live="polite">
                 {qty} {unitWord(p.unit, qty)}
               </output>
-              <button type="button" aria-label="More" onClick={() => setQty((q) => Math.min(Number(b.qty_left), q + step))}>
+              <button type="button" aria-label="More" disabled={qty + step > max} onClick={() => setQty((q) => Math.min(max, q + step))}>
                 +
               </button>
             </div>
           </div>
+          {limited && (limitMax < 1 || atLimit) && (
+            <div className="hint">
+              {limitMax < 1
+                ? `You’ve reached today’s limit: without a seafood buyer’s licence, you can order up to ${kgText(seafood.data!.limit_kg)} of fish and seafood a day.`
+                : `That’s the most you can order today. Without a seafood buyer’s licence, you can order up to ${kgText(seafood.data!.limit_kg)} of fish and seafood a day.`}{' '}
+              <Link to="/account#licence" className="link text-[13px]!">
+                Have a licence? Add it →
+              </Link>
+            </div>
+          )}
           <div className="flex flex-col gap-2" role="radiogroup" aria-label="Pickup place">
             {options.map((o) => (
               <button key={o.k} type="button" role="radio" aria-checked={pick === o.k} className="opt" onClick={() => setPick(o.k)}>
@@ -234,7 +262,7 @@ export default function BatchPage() {
           {s && !s.available_now && <div className="small">The seller will confirm a pickup time with you.</div>}
           {order.error && <Alert tone="bad">{errorMessage(order.error)}</Alert>}
           {auth.userId ? (
-            <button className="btn" disabled={order.isPending} onClick={() => order.mutate()}>
+            <button className="btn" disabled={order.isPending || max < 1} onClick={() => order.mutate()}>
               {order.isPending ? 'Sending…' : `Order ${money(total)} · pay at pickup`}
             </button>
           ) : (

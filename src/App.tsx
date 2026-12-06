@@ -33,6 +33,7 @@ const SellerOrders = lazy(() => import('./pages/sell/SellerOrders'))
 const SellerPrices = lazy(() => import('./pages/sell/SellerPrices'))
 const Profile = lazy(() => import('./pages/sell/Profile'))
 const Join = lazy(() => import('./pages/sell/Join'))
+const Leftovers = lazy(() => import('./pages/sell/Leftovers'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
 const PrintLabels = lazy(() => import('./pages/PrintLabels'))
 const NotFound = lazy(() => import('./pages/NotFound'))
@@ -142,6 +143,7 @@ export default function App() {
             <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
             <Route path="/sell" element={<RequireSeller><Today /></RequireSeller>} />
             <Route path="/sell/add" element={<RequireSeller><AddBatch /></RequireSeller>} />
+            <Route path="/sell/leftovers" element={<RequireSeller><Leftovers /></RequireSeller>} />
             <Route path="/sell/orders" element={<RequireSeller><SellerOrders /></RequireSeller>} />
             <Route path="/sell/prices" element={<RequireSeller><SellerPrices /></RequireSeller>} />
             <Route path="/sell/prices/:product" element={<RequireSeller><PriceDetail /></RequireSeller>} />

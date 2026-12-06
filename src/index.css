@@ -641,6 +641,10 @@
     font-size: 18px;
     color: var(--ink);
   }
+  .stepper button:disabled {
+    color: var(--line-strong);
+    cursor: not-allowed;
+  }
   .stepper output {
     min-width: 64px;
     text-align: center;

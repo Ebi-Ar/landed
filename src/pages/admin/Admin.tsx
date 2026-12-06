@@ -11,11 +11,12 @@ import { money, qtyText, shortDate, whenText } from '@/lib/format'
 import type { Batch, Credential, Flag, LabelRoll, Seller } from '@/lib/types'
 import { useTitle } from '@/lib/title'
 import { EmailSettings, ErrorReports, PriceReports, RealSellerReminder } from './AdminExtras'
+import { BuyerLicences, LeftoversAdmin, Managed } from './AdminFood'
 
 const Traction = lazy(() => import('./Traction'))
 
-type Tab = 'traction' | 'sellers' | 'messages' | 'errors' | 'held' | 'flags' | 'rolls' | 'reports' | 'email' | 'demo'
-const TABS: Tab[] = ['traction', 'sellers', 'messages', 'errors', 'held', 'flags', 'rolls', 'reports', 'email', 'demo']
+type Tab = 'traction' | 'sellers' | 'listed' | 'buyers' | 'leftovers' | 'messages' | 'errors' | 'held' | 'flags' | 'rolls' | 'reports' | 'email' | 'demo'
+const TABS: Tab[] = ['traction', 'sellers', 'listed', 'buyers', 'leftovers', 'messages', 'errors', 'held', 'flags', 'rolls', 'reports', 'email', 'demo']
 
 /** Admin opens on ?tab=… when a link (say, in a note to the team) names one. */
 function startTab(): Tab {
@@ -65,7 +66,10 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>(startTab)
   return (
     <>
-      <PageTitle title="Admin" sub="See traction, approve sellers, answer messages, check errors, issue label rolls, review held batches, copied labels and price reports. Every action is logged." />
+      <PageTitle
+        title="Admin"
+        sub="See traction, approve sellers and buyer licences, list for sellers who don’t use technology, book Nothing Wasted deliveries, answer messages, check errors, issue label rolls, review held batches, copied labels and price reports. Every action is logged."
+      />
       <RealSellerReminder />
       <Chips<Tab>
         label="Admin sections"
@@ -74,6 +78,9 @@ export default function Admin() {
         options={[
           ['traction', 'Traction'],
           ['sellers', 'Sellers'],
+          ['listed', 'We list for you'],
+          ['buyers', 'Buyer licences'],
+          ['leftovers', 'Nothing wasted'],
           ['messages', 'Messages'],
           ['errors', 'Errors'],
           ['held', 'Held batches'],
@@ -90,6 +97,9 @@ export default function Admin() {
         </Suspense>
       )}
       {tab === 'sellers' && <Sellers />}
+      {tab === 'listed' && <Managed />}
+      {tab === 'buyers' && <BuyerLicences />}
+      {tab === 'leftovers' && <LeftoversAdmin />}
       {tab === 'messages' && <Messages />}
       {tab === 'errors' && <ErrorReports />}
       {tab === 'held' && <Held />}
@@ -167,6 +177,7 @@ function Sellers() {
                   {s.business_name} · {s.kind}
                   {s.is_sample ? ' · sample' : ''}
                 </div>
+                {s.managed && <span className="badge mt-1">We list for them</span>}{' '}
                 {s.small_producer && (
                   <span className="badge tide mt-1">Small producer: no farm registration{s.status === 'pending' ? '. Call or visit to check.' : ''}</span>
                 )}

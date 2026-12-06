@@ -40,6 +40,10 @@ insert into private.settings (key, value, note) values
   ('follow.email_hour',           '16',   'Hour of the daily email to followers, Moncton time (0–23). It has the batches listed since the last one, at most a day back.'),
   ('follow.max_emails_per_day',   '50',   'Most follower emails in one day. Resend''s free plan sends about 100 a day in all, so this keeps room for orders and account emails.'),
 
+  -- Buyers and sellers Local Root lists for
+  ('buyer.seafood_kg_per_day',    '50',   'Most fish and seafood (kg) one buyer can order in a day without a checked seafood buyer''s licence.'),
+  ('managed.commission_pct',      '20',   'Share of sales (%) Local Root keeps when it lists for a seller who doesn''t use technology (Admin → We list for you). Applies to sellers added after a change.'),
+
   -- Demo
   ('demo.nightly_reset',          'true', 'Restore the sample world every morning, like Admin → Demo → Reset demo. Set to false for the pilot: a reset removes every batch, order, label and scan.'),
   ('demo.reset_hour',             '6',    'Hour of the morning reset, Moncton time (0–23).')

@@ -315,7 +315,7 @@ select public.reset_demo();
 do $$
 declare v int; sid uuid := (select id from public.sellers where display_name = 'Nora Gallant');
 begin
-  select count(*) into v from public.orders where seller_id in (select id from public.sellers where is_sample);  assert v = 4, 'seed orders restored, got ' || v;
+  select count(*) into v from public.orders where seller_id in (select id from public.sellers where is_sample);  assert v = 6, 'seed orders restored (incl. two seconds orders), got ' || v;
   select count(*) into v from public.batches where status = 'live' and is_sample; assert v = 11, 'seed batches restored (with the seconds apples)';
   assert (select available_now from public.seller_locations l join public.sellers s on s.id = l.seller_id where s.display_name = 'Marc Leblanc'), 'Marc available again';
   assert (select count(*) from public.labels where seller_id = (select id from public.sellers where display_name = 'Marc Leblanc') and status = 'blank') = 50, 'demo roll back to 50';
@@ -387,7 +387,7 @@ begin
   assert not private.nightly_demo_reset(), 'no reset while switched off';
   update private.settings set value = 'true' where key = 'demo.nightly_reset';
   assert private.nightly_demo_reset(), 'resets at the set hour';
-  assert (select count(*) from public.orders) = 4, 'seed orders restored by the nightly reset';
+  assert (select count(*) from public.orders) = 6, 'seed orders restored by the nightly reset';
   assert exists (select 1 from private.admin_log where action = 'reset_demo' and admin_id is null and details @> '{"automatic": true}'),
     'automatic reset is logged';
 end $$;

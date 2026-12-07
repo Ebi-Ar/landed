@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Printer, Reply, RotateCcw, Send } from 'lucide-react'
-import { Alert, CheckList, Chips, ErrorNote, Loading, PageTitle } from '@/components/ui'
+import { Alert, CheckList, ErrorNote, Loading, PageTitle } from '@/components/ui'
 import { DOCS_BUCKET, LicencePhotoThumb } from '@/components/LicencePhoto'
 import { useCatalog } from '@/lib/queries'
 import { errorMessage, supabase } from '@/lib/supabase'
@@ -10,6 +10,7 @@ import { useToast } from '@/lib/toast'
 import { money, qtyText, shortDate, whenText } from '@/lib/format'
 import type { Batch, Credential, Flag, LabelRoll, Seller } from '@/lib/types'
 import { useTitle } from '@/lib/title'
+import { cn } from '@/lib/cn'
 import { EmailSettings, ErrorReports, PriceReports, RealSellerReminder } from './AdminExtras'
 import { BuyerLicences, LeftoversAdmin, Managed } from './AdminFood'
 
@@ -18,10 +19,87 @@ const Traction = lazy(() => import('./Traction'))
 type Tab = 'traction' | 'sellers' | 'listed' | 'buyers' | 'leftovers' | 'messages' | 'errors' | 'held' | 'flags' | 'rolls' | 'reports' | 'email' | 'demo'
 const TABS: Tab[] = ['traction', 'sellers', 'listed', 'buyers', 'leftovers', 'messages', 'errors', 'held', 'flags', 'rolls', 'reports', 'email', 'demo']
 
-/** Admin opens on ?tab=… when a link (say, in a note to the team) names one. */
-function startTab(): Tab {
-  const t = new URLSearchParams(window.location.search).get('tab') as Tab | null
-  return t && TABS.includes(t) ? t : 'traction'
+/** The sections in a few groups, so the menu reads as four short lists instead of one long row. */
+const GROUPS: Array<{ title: string; items: Array<[Tab, string]> }> = [
+  { title: 'Overview', items: [['traction', 'Traction']] },
+  {
+    title: 'People',
+    items: [
+      ['sellers', 'Sellers'],
+      ['listed', 'We list for you'],
+      ['buyers', 'Buyer licences'],
+      ['messages', 'Messages'],
+    ],
+  },
+  {
+    title: 'Food and labels',
+    items: [
+      ['held', 'Held batches'],
+      ['flags', 'Flags'],
+      ['rolls', 'Labels'],
+      ['reports', 'Price reports'],
+      ['leftovers', 'Nothing wasted'],
+    ],
+  },
+  {
+    title: 'Site',
+    items: [
+      ['errors', 'Errors'],
+      ['email', 'Email'],
+      ['demo', 'Demo'],
+    ],
+  },
+]
+
+/** Admin opens on ?tab=… when a link (say, in a note to the team) names one; choosing a section updates it, so a reload stays put. */
+function useAdminTab(): [Tab, (t: Tab) => void] {
+  const [params, setParams] = useSearchParams()
+  const t = params.get('tab') as Tab | null
+  const tab = t && TABS.includes(t) ? t : 'traction'
+  return [tab, (next) => setParams({ tab: next }, { replace: true })]
+}
+
+/** Laptops: a white card of grouped sections beside the page. Phones: one dropdown with the same groups. */
+function AdminMenu({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  return (
+    <>
+      <label className="flex flex-col gap-1.5 lg:hidden">
+        <span className="text-[14px] font-medium text-muted">Section</span>
+        <select value={tab} onChange={(e) => onChange(e.target.value as Tab)} className="min-h-[48px] rounded-full border border-line bg-surface px-4 text-[16px] font-semibold">
+          {GROUPS.map((g) => (
+            <optgroup key={g.title} label={g.title}>
+              {g.items.map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <nav aria-label="Admin sections" className="sticky top-24 hidden flex-col gap-4 rounded-[28px] bg-surface p-3 lg:flex">
+        {GROUPS.map((g) => (
+          <div key={g.title} className="flex flex-col gap-0.5">
+            <span className="px-3 pt-1 pb-1 text-[12.5px] font-semibold tracking-[0.06em] text-muted uppercase">{g.title}</span>
+            {g.items.map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                aria-current={tab === k ? 'page' : undefined}
+                onClick={() => onChange(k)}
+                className={cn(
+                  'rounded-full px-3 py-2 text-left text-[15px] font-medium transition-colors',
+                  tab === k ? 'bg-ink text-surface' : 'text-ink hover:bg-surface-2',
+                )}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        ))}
+      </nav>
+    </>
+  )
 }
 
 interface ContactMessage {
@@ -63,51 +141,33 @@ async function rpc(name: string, args?: Record<string, unknown>) {
 
 export default function Admin() {
   useTitle('Admin')
-  const [tab, setTab] = useState<Tab>(startTab)
+  const [tab, setTab] = useAdminTab()
   return (
     <>
-      <PageTitle
-        title="Admin"
-        sub="See traction, approve sellers and buyer licences, list for sellers who don’t use technology, book Nothing Wasted deliveries, answer messages, check errors, issue label rolls, review held batches, copied labels and price reports. Every action is logged."
-      />
+      <PageTitle title="Admin" sub="Run Local Root behind the scenes. Every action is logged." />
       <RealSellerReminder />
-      <Chips<Tab>
-        label="Admin sections"
-        value={tab}
-        onChange={setTab}
-        options={[
-          ['traction', 'Traction'],
-          ['sellers', 'Sellers'],
-          ['listed', 'We list for you'],
-          ['buyers', 'Buyer licences'],
-          ['leftovers', 'Nothing wasted'],
-          ['messages', 'Messages'],
-          ['errors', 'Errors'],
-          ['held', 'Held batches'],
-          ['flags', 'Flags'],
-          ['rolls', 'Labels'],
-          ['reports', 'Price reports'],
-          ['email', 'Email'],
-          ['demo', 'Demo'],
-        ]}
-      />
-      {tab === 'traction' && (
-        <Suspense fallback={<Loading />}>
-          <Traction />
-        </Suspense>
-      )}
-      {tab === 'sellers' && <Sellers />}
-      {tab === 'listed' && <Managed />}
-      {tab === 'buyers' && <BuyerLicences />}
-      {tab === 'leftovers' && <LeftoversAdmin />}
-      {tab === 'messages' && <Messages />}
-      {tab === 'errors' && <ErrorReports />}
-      {tab === 'held' && <Held />}
-      {tab === 'flags' && <Flags />}
-      {tab === 'rolls' && <Rolls />}
-      {tab === 'reports' && <PriceReports />}
-      {tab === 'email' && <EmailSettings />}
-      {tab === 'demo' && <Demo />}
+      <div className="grid gap-4 lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <AdminMenu tab={tab} onChange={setTab} />
+        <div className="flex min-w-0 flex-col gap-4">
+          {tab === 'traction' && (
+            <Suspense fallback={<Loading />}>
+              <Traction />
+            </Suspense>
+          )}
+          {tab === 'sellers' && <Sellers />}
+          {tab === 'listed' && <Managed />}
+          {tab === 'buyers' && <BuyerLicences />}
+          {tab === 'leftovers' && <LeftoversAdmin />}
+          {tab === 'messages' && <Messages />}
+          {tab === 'errors' && <ErrorReports />}
+          {tab === 'held' && <Held />}
+          {tab === 'flags' && <Flags />}
+          {tab === 'rolls' && <Rolls />}
+          {tab === 'reports' && <PriceReports />}
+          {tab === 'email' && <EmailSettings />}
+          {tab === 'demo' && <Demo />}
+        </div>
+      </div>
     </>
   )
 }

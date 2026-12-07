@@ -28,7 +28,7 @@ function Pct({ v, className }: { v: number; className?: string }) {
 
 /** Today's local prices, in the calm look: index chart, biggest moves, every food by group, then the fair ranges. */
 export default function Prices() {
-  useTitle('Today’s local prices')
+  useTitle('Market prices')
   const { summary, isLoading, error } = usePriceIndex()
   const batches = useLiveBatches()
   const [params, setParams] = useSearchParams()
@@ -60,6 +60,7 @@ export default function Prices() {
     <div className="flex w-full min-w-0 flex-col gap-4 lg:gap-5">
       <div className="flex flex-col gap-4 px-1 pt-2 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex max-w-[640px] flex-col gap-2">
+          <span className="eyebrow">Market prices</span>
           <h1 className="text-[34px]! leading-[1.05] lg:text-[48px]!">Today’s local prices</h1>
           <p className="m-0 text-[16px] leading-relaxed text-muted lg:text-[17px]">
             What a fair price looks like in southeast New Brunswick right now, so you know what to expect before you buy.

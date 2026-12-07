@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LayoutDashboard } from 'lucide-react'
+import { Info, LayoutDashboard } from 'lucide-react'
 import { AccountMenu } from '@/components/AccountMenu'
 import { Count, ModeSwitch, useTabs, type Tab } from '@/components/AppShell'
 import { FollowerBell } from '@/components/FollowerBell'
@@ -19,7 +19,7 @@ function TopLink({ tab }: { tab: Tab }) {
       end={tab.end}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[15px] font-medium no-underline transition-colors',
+          'flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[15px] font-medium whitespace-nowrap no-underline transition-colors',
           isActive ? 'bg-ink text-surface!' : 'text-ink! hover:bg-surface-2',
         )
       }
@@ -62,7 +62,7 @@ export function CalmShell() {
   const { pathname } = useLocation()
   const selling = pathname.startsWith('/sell') && pathname !== '/sell/join'
   const tabs = useTabs(selling)
-  const { isAdmin, isSeller } = useAuth()
+  const { isAdmin, isSeller, userId } = useAuth()
   const full = pathname === '/shop'
   // A listing on a phone: the map runs to the top edge and the order bar sits at the bottom, so no top bar or tab bar.
   const listing = /^\/b\/[^/]+\/?$/.test(pathname)
@@ -78,7 +78,8 @@ export function CalmShell() {
         )}
       >
         <div className="mx-auto flex min-h-[60px] max-w-[1392px] items-center gap-3 rounded-full bg-surface py-2 pr-2 pl-5 lg:min-h-[64px] lg:gap-6">
-          <Link to="/" aria-label="Local Root home" className="flex-none no-underline">
+          {/* Inside the app the logo goes to the app's own first screen; the round (i) button and the account menu lead back to the home page. */}
+          <Link to={selling ? '/sell' : '/shop'} aria-label={selling ? 'Seller dashboard' : 'Shop'} className="flex-none no-underline">
             <Logo textClassName={selling ? 'max-sm:hidden' : undefined} />
           </Link>
           <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex" aria-label={selling ? 'Selling' : 'Buying'}>
@@ -93,13 +94,24 @@ export function CalmShell() {
             {selling && <FollowerBell />}
             <ModeSwitch selling={selling} />
             {!isSeller && !selling && (
-              <Link to="/sell/join" className="btn sm alt hidden lg:inline-flex">
+              <Link to="/sell/join" className="btn sm alt hidden xl:inline-flex">
                 Sell on Local Root
               </Link>
             )}
             <div className={cn(!selling && 'hidden lg:block')}>
               <AccountMenu />
             </div>
+            {/* Signed in on a laptop, About Local Root is in the account menu instead. */}
+            {!selling && (
+              <Link
+                to="/"
+                aria-label="About Local Root"
+                title="About Local Root"
+                className={cn('grid size-11 flex-none place-items-center rounded-full bg-surface-2 text-ink! no-underline hover:bg-line', userId && 'lg:hidden')}
+              >
+                <Info className="size-5" />
+              </Link>
+            )}
           </div>
         </div>
       </header>

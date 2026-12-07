@@ -34,7 +34,7 @@ export function useTabs(selling: boolean): Tab[] {
     const ready = (buyerOrders.data ?? []).filter((o) => o.status === 'ready').length
     return [
       { to: '/shop', label: 'Shop', icon: Store },
-      { to: '/prices', label: 'Prices', icon: ChartLine },
+      { to: '/prices', label: 'Market prices', short: 'Prices', icon: ChartLine },
       { to: '/verify', label: 'Check a label', short: 'Scan', icon: ScanLine },
       { to: '/orders', label: 'Orders', icon: ShoppingBag, badge: ready },
       userId
@@ -47,7 +47,7 @@ export function useTabs(selling: boolean): Tab[] {
     { to: '/sell', label: 'Today', icon: Sun, end: true },
     { to: '/sell/orders', label: 'Orders', icon: ShoppingBag, badge: fresh },
     { to: '/sell/add', label: 'Add batch', short: 'Add', icon: Plus, primary: true },
-    { to: '/sell/prices', label: 'Prices', icon: ChartLine },
+    { to: '/sell/prices', label: 'Market prices', short: 'Prices', icon: ChartLine },
     { to: '/sell/profile', label: 'Profile', icon: User },
   ]
 }

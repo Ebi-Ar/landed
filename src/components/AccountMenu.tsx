@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, LogOut, Settings, ShoppingBag, Store } from 'lucide-react'
+import { Info, LayoutDashboard, LogOut, Settings, ShoppingBag, Store } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { initials } from '@/lib/format'
 
-/** Avatar button with a dropdown (laptops), or Sign in / Get started when signed out. */
-export function AccountMenu() {
+/** Avatar button with a dropdown (laptops), or Sign in / Get started when signed out (`signUp={false}`: Sign in only). */
+export function AccountMenu({ signUp = true }: { signUp?: boolean }) {
   const auth = useAuth()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
@@ -33,9 +33,11 @@ export function AccountMenu() {
         <Link to={`/signin?next=${next}`} className="btn sm ghost">
           Sign in
         </Link>
-        <Link to={`/signup?next=${next}`} className="btn sm hidden sm:inline-flex">
-          Get started
-        </Link>
+        {signUp && (
+          <Link to={`/signup?next=${next}`} className="btn sm hidden sm:inline-flex">
+            Get started
+          </Link>
+        )}
       </div>
     )
   }
@@ -64,6 +66,7 @@ export function AccountMenu() {
             {auth.isSeller ? <MenuLink to="/sell" icon={Store} label="Seller dashboard" /> : <MenuLink to="/sell/join" icon={Store} label="Sell on Local Root" />}
             <MenuLink to="/account" icon={Settings} label="Account settings" />
             {auth.isAdmin && <MenuLink to="/admin" icon={LayoutDashboard} label="Admin" />}
+            <MenuLink to="/" icon={Info} label="About Local Root" />
           </div>
           <div className="border-t border-line p-1.5">
             <button

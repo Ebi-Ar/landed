@@ -40,7 +40,8 @@ function sourceName(s: string) {
 const PAGE_NAMES: Record<string, string> = {
   '/': 'Home page',
   '/shop': 'Shop',
-  '/prices': 'Prices',
+  '/prices': 'Market prices',
+  '/pricing': 'Pricing',
   '/try': 'Try Local Root',
   '/sellers': 'For sellers',
   '/signup': 'Sign up',

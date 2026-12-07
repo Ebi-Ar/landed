@@ -8,11 +8,10 @@ import { cn } from '@/lib/cn'
 import { SITE } from '@/lib/site'
 import { CalmPreviewBanner } from './CalmPreviewBanner'
 
+// The front door explains Local Root; the shop, prices and labels live inside the app (CalmShell).
 const NAV: Array<[string, string]> = [
-  ['Shop', '/shop'],
-  ['Prices', '/prices'],
-  ['Check a label', '/verify'],
   ['For sellers', '/sellers'],
+  ['Pricing', '/pricing'],
   ['About', '/about'],
 ]
 
@@ -21,7 +20,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
     title: 'Buy',
     links: [
       ['Shop local food', '/shop'],
-      ['Today’s prices', '/prices'],
+      ['Market prices', '/prices'],
       ['Check a label', '/verify'],
       ['Your orders', '/orders'],
     ],
@@ -38,6 +37,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
     title: 'Company',
     links: [
       ['About', '/about'],
+      ['Pricing', '/pricing'],
       ['Try Local Root', '/try'],
       ['Contact', '/contact'],
       ['Privacy', '/privacy'],
@@ -116,6 +116,8 @@ export function CalmPublicLayout({ children }: { children: ReactNode }) {
   const { userId, isSeller } = useAuth()
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [pathname])
+  // One way in: sellers go to their dashboard, everyone else to the shop.
+  const main = userId && isSeller ? { to: '/sell', label: 'Seller dashboard' } : { to: '/shop', label: 'Open the shop' }
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
@@ -139,12 +141,11 @@ export function CalmPublicLayout({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
-            {userId && (
-              <Link to={isSeller ? '/sell' : '/shop'} className="btn sm hidden sm:inline-flex">
-                {isSeller ? 'Seller dashboard' : 'Open Local Root'}
-              </Link>
-            )}
-            <AccountMenu />
+            {!userId && <AccountMenu signUp={false} />}
+            <Link to={main.to} className="btn sm hidden sm:inline-flex">
+              {main.label}
+            </Link>
+            {userId && <AccountMenu />}
             <button
               type="button"
               className="grid size-11 place-items-center rounded-full bg-surface-2 text-ink lg:hidden"
@@ -164,16 +165,16 @@ export function CalmPublicLayout({ children }: { children: ReactNode }) {
                 {t}
               </Link>
             ))}
-            {!userId && (
-              <div className="flex gap-2 px-2 pt-3 pb-2">
+            <div className="flex gap-2 px-2 pt-3 pb-2">
+              {!userId && (
                 <Link to="/signin" className="btn alt">
                   Sign in
                 </Link>
-                <Link to="/signup" className="btn">
-                  Get started
-                </Link>
-              </div>
-            )}
+              )}
+              <Link to={main.to} className="btn">
+                {main.label}
+              </Link>
+            </div>
           </nav>
         )}
       </header>

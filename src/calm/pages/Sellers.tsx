@@ -49,6 +49,10 @@ const DASHBOARD = [
 
 const FAQ: Array<[string, string]> = [
   ['What does it cost?', 'Listing on Local Root is free. You keep everything the buyer pays you.'],
+  [
+    'How do labels work?',
+    'Once you’re verified, you print your own Local Root labels, or we send you a roll. Stick one on each batch and scan it when you list. Buyers scan it to see it’s really yours, and copies get flagged.',
+  ],
   ['Do I have to show my home address?', 'No. You can use a pickup spot instead, such as a wharf, a farm stand or a parking lot. Your exact location then stays private.'],
   ['What can I sell?', 'Seafood and fish in season, vegetables, fruit, eggs, honey, maple and other foods that New Brunswick rules let you sell direct to the public. We match each listing to the season and to your licence or registration.'],
   ['Can I sell my seconds?', 'Yes. Bruised, odd-shaped or marked produce, and lobster missing a claw, can go on Local Root as Seconds at a lower price. Buyers see a Seconds badge and can look for them, and seconds sales don’t pull down the fair price for your regular batches.'],

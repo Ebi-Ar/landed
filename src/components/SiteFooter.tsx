@@ -8,7 +8,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
     title: 'Buy',
     links: [
       ['Shop local food', '/shop'],
-      ['Today’s prices', '/prices'],
+      ['Market prices', '/prices'],
       ['Check a label', '/verify'],
       ['Your orders', '/orders'],
     ],
@@ -25,6 +25,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
     title: 'Company',
     links: [
       ['About', '/about'],
+      ['Pricing', '/pricing'],
       ['Try Local Root', '/try'],
       ['Contact', '/contact'],
     ],

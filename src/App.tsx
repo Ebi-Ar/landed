@@ -18,6 +18,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Sellers = lazy(() => (isCalm ? import('./calm/pages/Sellers') : import('./pages/site/Sellers')))
 const Try = lazy(() => import('./pages/site/Try'))
 const About = lazy(() => (isCalm ? import('./calm/pages/About') : import('./pages/site/About')))
+const Pricing = lazy(() => import('./calm/pages/Pricing'))
 const Contact = lazy(() => import('./pages/site/Contact'))
 const Privacy = lazy(() => import('./pages/site/Privacy'))
 const Terms = lazy(() => import('./pages/site/Terms'))
@@ -125,6 +126,7 @@ export default function App() {
           <Route path="/sellers" element={<Sellers />} />
           <Route path="/try" element={<Try />} />
           <Route path="/about" element={<About />} />
+          <Route path="/pricing" element={<Pricing />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />

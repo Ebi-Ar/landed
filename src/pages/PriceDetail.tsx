@@ -15,7 +15,7 @@ const PriceChart = lazy(() => import('@/components/PriceChart'))
 export default function PriceDetail() {
   const { product = '' } = useParams()
   const { productBySlug } = useCatalog()
-  useTitle(productBySlug[product] ? `${productBySlug[product].name} prices` : 'Prices')
+  useTitle(productBySlug[product] ? `${productBySlug[product].name} prices` : 'Market prices')
   const { pathname } = useLocation()
   const seller = pathname.startsWith('/sell')
   const { summary, isLoading, error } = usePriceIndex()

@@ -6,6 +6,7 @@
   <url><loc>https://localroot.ca/prices</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://localroot.ca/sellers</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://localroot.ca/verify</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://localroot.ca/pricing</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://localroot.ca/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://localroot.ca/try</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://localroot.ca/contact</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>

@@ -24,6 +24,9 @@ const FILTERS: Array<[Filter, string]> = [['all', 'All'], ['following', 'Followi
 const IS_GROUP = new Set<string>(FOOD_GROUPS.map(([g]) => g))
 const isFilter = (v: string | null): v is Filter => FILTERS.some(([k]) => k === v)
 
+/** On a phone the pins sit between the search bar and the list panel, which takes 46% of the map (at most 330px). */
+const PHONE_ROOM = ({ height }: { height: number }) => ({ top: 136, bottom: Math.min(height * 0.46, 330) + 44, left: 40, right: 40 })
+
 function useWide() {
   const q = '(min-width: 1024px)'
   const [wide, setWide] = useState(() => matchMedia(q).matches)
@@ -268,7 +271,7 @@ export default function Shop() {
         callout={selected ? <PinCard id={selected} onMore={() => setDetails(true)} onClose={() => pick(null)} /> : null}
         locateKey={locateKey}
         // Phones: keep pins out from under the search bar and the list panel.
-        padding={wide ? { top: 100, bottom: 90, left: 60, right: 80 } : { top: 136, bottom: 350, left: 40, right: 40 }}
+        padding={wide ? { top: 100, bottom: 90, left: 60, right: 80 } : PHONE_ROOM}
         className="h-full"
       />
     </Suspense>

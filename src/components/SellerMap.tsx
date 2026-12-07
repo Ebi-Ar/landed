@@ -66,6 +66,28 @@ function pinFace(p: MapPin, selected: boolean) {
 /** "You" is framed together with the pins when a pin is this close (about a two-hour drive); farther, the map just goes to you. */
 const NEAR_KM = 200
 
+type Room = number | PaddingOptions | ((size: { width: number; height: number }) => PaddingOptions)
+
+/** The padding for this map at its current size, shrunk when the screen is short or narrow so
+ *  the pins always have room to fit (MapLibre won't move the map at all if they don't). */
+function roomFor(map: MapLibreMap, padding: Room): PaddingOptions {
+  const { clientWidth: width, clientHeight: height } = map.getContainer()
+  const p =
+    typeof padding === 'function'
+      ? padding({ width, height })
+      : typeof padding === 'number'
+        ? { top: padding, bottom: padding, left: padding, right: padding }
+        : padding
+  const squeeze = (a: number, b: number, size: number) => {
+    const most = Math.max(0, size - Math.max(80, size * 0.25))
+    const k = a + b > most ? most / (a + b) : 1
+    return [Math.floor(a * k), Math.floor(b * k)]
+  }
+  const [top, bottom] = squeeze(p.top ?? 0, p.bottom ?? 0, height)
+  const [left, right] = squeeze(p.left ?? 0, p.right ?? 0, width)
+  return { top, bottom, left, right }
+}
+
 /** A click that isn't the end of a map drag that happened to start on the pin. */
 function onTap(el: HTMLElement, fn: () => void) {
   let down: [number, number] | null = null
@@ -100,8 +122,9 @@ export default function SellerMap({
   callout?: ReactNode
   /** Bump it to bring "You" back into view (the locate button). */
   locateKey?: number
-  /** Room to keep clear when framing pins, for things drawn over the map (search bar, list panel). */
-  padding?: number | PaddingOptions
+  /** Room to keep clear when framing pins, for things drawn over the map (search bar, list panel).
+      Can depend on the map's size, for panels that take a share of it. */
+  padding?: Room
   /** Height of the map. */
   className?: string
 }) {
@@ -247,7 +270,7 @@ export default function SellerMap({
     if (pins.some((p) => distanceKm(p, you) < NEAR_KM)) {
       const b = new LngLatBounds([you.lng, you.lat], [you.lng, you.lat])
       for (const p of pins) b.extend([p.lng, p.lat])
-      map.fitBounds(b, { padding, maxZoom: 12 })
+      map.fitBounds(b, { padding: roomFor(map, padding), maxZoom: 12 })
     } else {
       map.easeTo({ center: [you.lng, you.lat], zoom: Math.max(map.getZoom(), 9) })
     }
@@ -274,7 +297,7 @@ export default function SellerMap({
     for (const p of pins) b.extend([p.lng, p.lat])
     // Include the buyer if they're reasonably close, so "You" shows on the map.
     if (you && pins.some((p) => distanceKm(p, you) < NEAR_KM)) b.extend([you.lng, you.lat])
-    map.fitBounds(b, { padding, maxZoom: 12, animate })
+    map.fitBounds(b, { padding: roomFor(map, padding), maxZoom: 12, animate })
     framed.current = map
   }, [map, key, focusId])
 

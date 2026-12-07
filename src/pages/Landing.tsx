@@ -75,7 +75,7 @@ export default function Landing() {
       <section className="mx-auto max-w-[1200px] px-4 py-16 lg:px-6 lg:py-24">
         <div className="mb-10 flex max-w-[620px] flex-col gap-3">
           <span className="eyebrow">How it works</span>
-          <h2 className="text-[34px]! leading-tight lg:text-[42px]!">From the wharf to your table in three steps</h2>
+          <h2 className="text-[34px]! leading-tight lg:text-[42px]!">From the wharf or the farm to your table in three steps</h2>
         </div>
         <ol className="m-0 grid list-none gap-5 p-0 md:grid-cols-3">
           {STEPS.map(({ Icon, title, text }, i) => (

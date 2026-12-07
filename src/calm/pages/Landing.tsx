@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { BadgeCheck, ChartLine, Check, MapPin, Phone, ScanLine, ShoppingBag, Tag } from 'lucide-react'
 import { PublicLayout } from '@/components/PublicLayout'
 import { useImpact, whole } from '@/components/ImpactCounter'
@@ -7,6 +6,7 @@ import { useTitle } from '@/lib/title'
 import { CoastMap } from '../CoastMap'
 import { ExampleLabel } from '../ExampleLabel'
 import { OutlineLink, PillLink } from '../CalmPublicLayout'
+import { Questions } from '../Questions'
 
 const STEPS = [
   { Icon: MapPin, title: 'Find it near you', text: 'See farms, wharves, pickup spots and markets on one map. A green ring means the seller is there right now.' },
@@ -80,7 +80,7 @@ export default function Landing() {
         <section className="pt-16 lg:pt-24">
           <div className="mb-8 flex max-w-[640px] flex-col gap-3 px-2">
             <span className="eyebrow">How it works</span>
-            <h2 className="text-[34px]! leading-tight lg:text-[44px]!">From the wharf to your table in three steps</h2>
+            <h2 className="text-[34px]! leading-tight lg:text-[44px]!">From the wharf or the farm to your table in three steps</h2>
           </div>
           <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
             {STEPS.map(({ Icon, title, text }, i) => (
@@ -174,28 +174,7 @@ export default function Landing() {
         </section>
 
         {/* FAQ */}
-        <section className="grid gap-8 pt-16 lg:grid-cols-[1fr_1.6fr] lg:pt-24">
-          <div className="flex flex-col gap-3 px-2">
-            <span className="eyebrow">Questions</span>
-            <h2 className="text-[34px]! leading-tight lg:text-[44px]!">Good to know</h2>
-            <p className="m-0 text-[16px] text-muted">
-              Something else? <Link to="/contact">Get in touch</Link>.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group rounded-[24px] bg-surface px-6">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] font-semibold">
-                  {q}
-                  <span className="grid size-8 flex-none place-items-center rounded-full bg-surface-2 text-[20px] leading-none text-ink transition-transform group-open:rotate-45" aria-hidden>
-                    +
-                  </span>
-                </summary>
-                <p className="m-0 pb-6 text-[16px] leading-relaxed text-muted">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions eyebrow="Questions" title="Good to know" items={FAQ} />
 
         {/* Closing call to action */}
         <section className="mt-16 flex flex-col items-start justify-between gap-6 rounded-[36px] bg-surface p-8 lg:mt-24 lg:flex-row lg:items-center lg:p-12">

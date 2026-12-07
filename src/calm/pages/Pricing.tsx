@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { PublicLayout } from '@/components/PublicLayout'
 import { useAuth } from '@/lib/auth'
 import { useTitle } from '@/lib/title'
 import { OutlineLink, PillLink } from '../CalmPublicLayout'
+import { Questions } from '../Questions'
 
 const BUYERS = [
   'Browse the map and today’s market prices',
@@ -62,27 +62,7 @@ export default function Pricing() {
           </Plan>
         </section>
 
-        <section className="grid gap-8 pt-16 lg:grid-cols-[1fr_1.6fr] lg:pt-24">
-          <div className="flex flex-col gap-4 px-2">
-            <h2 className="text-[34px]! leading-tight lg:text-[44px]!">Pricing questions</h2>
-            <p className="m-0 text-[16px] text-muted">
-              Something else? <Link to="/contact">Get in touch</Link>.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group rounded-[24px] bg-surface px-6">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] font-semibold">
-                  {q}
-                  <span className="grid size-8 flex-none place-items-center rounded-full bg-surface-2 text-[20px] leading-none text-ink transition-transform group-open:rotate-45" aria-hidden>
-                    +
-                  </span>
-                </summary>
-                <p className="m-0 pb-6 text-[16px] leading-relaxed text-muted">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title="Pricing questions" items={FAQ} />
       </div>
     </PublicLayout>
   )

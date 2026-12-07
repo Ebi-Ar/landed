@@ -121,6 +121,9 @@ export default function Shop() {
 
   const pins = useMemo<MapPin[]>(() => {
     const list: MapPin[] = []
+    // Wait for sellers and markets together: whichever came first would be framed alone (one
+    // market pin means zooming right in on it), and then the map would glide back out.
+    if (cat.isLoading) return list
     if (filter !== 'markets')
       for (const s of cat.sellers) {
         const live = bySeller[s.seller_id] ?? []
@@ -143,8 +146,7 @@ export default function Shop() {
       }
     if (filter === 'all' || filter === 'markets')
       for (const { m } of markets) list.push({ id: 'm:' + m.id, kind: 'market', lat: m.lat, lng: m.lng, open: false, label: `${m.name}, ${m.days_text}` })
-    // The hub waits for the sellers, so the map doesn't zoom in on it alone and then glide back out.
-    if (!cat.isLoading && filter === 'all' && (!needle || `${HUB.name} hub ${HUB.place}`.toLowerCase().includes(needle)))
+    if (filter === 'all' && (!needle || `${HUB.name} hub ${HUB.place}`.toLowerCase().includes(needle)))
       list.push({ id: HUB.id, kind: 'hub', lat: HUB.lat, lng: HUB.lng, open: false, label: `${HUB.name}, coming later` })
     return list
   }, [cat.isLoading, cat.sellers, cat.productBySlug, markets, filter, needle, productNames, followed, bySeller])

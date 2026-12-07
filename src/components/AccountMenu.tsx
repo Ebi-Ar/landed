@@ -49,12 +49,12 @@ export function AccountMenu() {
         aria-expanded={open}
         aria-label="Account menu"
         onClick={() => setOpen((v) => !v)}
-        className="grid size-9 place-items-center rounded-full bg-tide-soft font-display text-[14px] font-bold text-tide ring-offset-2 ring-offset-surface hover:ring-2 hover:ring-line-strong"
+        className="lr-avatar-btn grid size-9 place-items-center rounded-full bg-tide-soft font-display text-[14px] font-bold text-tide ring-offset-2 ring-offset-surface hover:ring-2 hover:ring-line-strong"
       >
         {initials(name)}
       </button>
       {open && (
-        <div role="menu" className="absolute top-[calc(100%+8px)] right-0 z-50 w-[248px] overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+        <div role="menu" className="lr-menu absolute top-[calc(100%+8px)] right-0 z-50 w-[248px] overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
           <div className="border-b border-line px-4 py-3">
             <div className="truncate font-semibold">{name}</div>
             <div className="small truncate">{auth.email}</div>

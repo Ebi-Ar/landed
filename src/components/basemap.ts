@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { setWorkerUrl, type MapOptions } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { isCalm } from '@/lib/design'
 
 /** The Local Root basemap, shared by the buyers' map and the sellers' pin picker. */
 
@@ -63,6 +64,30 @@ const PALETTE: Record<Scheme, Record<string, string>> = {
   },
 }
 
+/** The calm look's light map: greener fields and a bluer sea, like the prototypes. */
+const CALM_LIGHT: Record<string, string> = {
+  land: '#e9efe3',
+  residential: '#e2e9db',
+  park: '#d2e4c3',
+  wood: '#cfe1be',
+  water: '#b5dbe3',
+  waterLine: '#9accd6',
+  building: '#dde5d6',
+  buildingLine: '#d0d9c8',
+  road: '#ffffff',
+  roadCasing: '#d3dccd',
+  roadMinor: '#f7f9f4',
+  roadPath: '#eef2ea',
+  roadSubtle: 'rgba(255, 255, 255, 0.75)',
+  boundary: '#b5c2b0',
+  label: '#13211c',
+  labelMinor: '#5f6e68',
+  labelHalo: 'rgba(233, 239, 227, 0.92)',
+  waterLabel: '#3f7c89',
+  roadLabel: '#6f7d77',
+}
+const colours = (scheme: Scheme) => (isCalm && scheme === 'light' ? CALM_LIGHT : PALETTE[scheme])
+
 const HIDE = /^(railway|aeroway|airport$|boundary_disputed$|highway-shield|road_shield|highway-name-path$)/
 
 function paintFor(id: string, c: Record<string, string>): Record<string, unknown> | undefined {
@@ -116,7 +141,7 @@ function paintFor(id: string, c: Record<string, string>): Record<string, unknown
 }
 
 export function tint(base: StyleSpec, scheme: Scheme): StyleSpec {
-  const c = PALETTE[scheme]
+  const c = colours(scheme)
   const layers = base.layers
     .filter((l) => !HIDE.test(l.id))
     .map((l) => {
@@ -130,7 +155,7 @@ export function tint(base: StyleSpec, scheme: Scheme): StyleSpec {
 export const blank = (scheme: Scheme): StyleSpec => ({
   version: 8,
   sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': PALETTE[scheme].land } }],
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': colours(scheme).land } }],
 })
 
 let positron: Promise<StyleSpec> | undefined

@@ -1,7 +1,7 @@
 import { clsx as cn } from 'clsx'
 
 /** Line icons for the product catalogue (products.icon). */
-const PATHS: Record<string, string> = {
+export const PRODUCT_ICON_PATHS: Record<string, string> = {
   lobster:
     'M12 21v-6M9 21l3-3 3 3M12 15c-2.5 0-4-2-4-5s1.5-5 4-5 4 2 4 5-1.5 5-4 5zM8 8C5 7 4 4 5 2c1 2 2 3 4 3M16 8c3-1 4-4 3-6-1 2-2 3-4 3M8 11H4M16 11h4M8 13l-3 2M16 13l3 2',
   fish: 'M3 12c3-5 10-6 14-2l4-3v10l-4-3c-4 4-11 3-14-2z',
@@ -40,7 +40,7 @@ export function ProductIcon({ icon, className, strokeWidth = 1.6 }: { icon: stri
         </>
       ) : (
         <>
-          <path d={PATHS[icon] ?? PATHS.fish} />
+          <path d={PRODUCT_ICON_PATHS[icon] ?? PRODUCT_ICON_PATHS.fish} />
           {icon === 'fish' && <circle cx="8" cy="11" r=".8" fill="currentColor" />}
         </>
       )}

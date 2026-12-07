@@ -1,8 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './calm.css'
+import { applyDesign } from './lib/design'
 import { installErrorReporting } from './lib/errors'
 
+applyDesign()
 installErrorReporting()
 
 const root = createRoot(document.getElementById('root')!)

@@ -14,6 +14,7 @@ import { useCatalog, useLiveBatches, usePriceIndex } from '@/lib/queries'
 import { FOOD_GROUPS, kmText, pinColor, pinKind, pinWord } from '@/lib/format'
 import { useTitle } from '@/lib/title'
 import { cn } from '@/lib/cn'
+import { isCalm } from '@/lib/design'
 import type { FoodGroup, PinKind } from '@/lib/types'
 
 const SellerMap = lazy(() => import('@/components/SellerMap'))
@@ -136,9 +137,9 @@ export default function Shop() {
   const clear = () => update({ q: null, f: null })
 
   return (
-    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(400px,560px)_minmax(0,1fr)]">
-      <div className="flex min-w-0 flex-col lg:border-r lg:border-line">
-        <div className="flex flex-col gap-3 border-b border-line bg-surface px-4 pt-4 pb-3 lg:px-6 lg:pt-7">
+    <div className="lr-shop flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(400px,560px)_minmax(0,1fr)]">
+      <div className="lr-shop-list flex min-w-0 flex-col lg:border-r lg:border-line">
+        <div className="lr-shop-head flex flex-col gap-3 border-b border-line bg-surface px-4 pt-4 pb-3 lg:px-6 lg:pt-7">
           <div className={cn('flex items-end justify-between gap-3', view === 'map' && 'hidden lg:flex')}>
             <div>
               <h1>Local food near you</h1>
@@ -241,7 +242,7 @@ export default function Shop() {
       </div>
 
       {showMap && (
-        <div className="relative flex min-h-[max(360px,calc(100dvh-300px))] flex-1 flex-col lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] lg:min-h-0">
+        <div className="lr-shop-map relative flex min-h-[max(360px,calc(100dvh-300px))] flex-1 flex-col lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] lg:min-h-0">
           <Suspense fallback={<div className="flex-1 animate-pulse bg-surface-2" />}>
             <SellerMap
               pins={pins}
@@ -252,7 +253,20 @@ export default function Shop() {
               className="flex-1"
             />
           </Suspense>
-          <ul className="pointer-events-none absolute top-3 right-3 m-0 flex max-w-[calc(100%-72px)] justify-end list-none flex-wrap gap-x-3 gap-y-1 rounded-lg border border-line bg-surface/95 px-3 py-1.5 text-[12.5px] text-muted shadow-card" aria-label="Map key">
+          <ul className="lr-shop-key pointer-events-none absolute top-3 right-3 m-0 flex max-w-[calc(100%-72px)] justify-end list-none flex-wrap gap-x-3 gap-y-1 rounded-lg border border-line bg-surface/95 px-3 py-1.5 text-[12.5px] text-muted shadow-card" aria-label="Map key">
+            {isCalm ? (
+              <>
+                <li className="flex items-center gap-1.5 text-ink">
+                  <i className="inline-block size-3 rounded-full border-[3px] border-kelp bg-surface" />
+                  Seller is there now
+                </li>
+                <li className="flex items-center gap-1.5 text-ink">
+                  <i className="inline-block size-3 rounded-full border border-line-strong bg-surface" />
+                  Not there now · order ahead
+                </li>
+              </>
+            ) : (
+              <>
             {LEGEND.map((k) => (
               <li key={k} className="flex items-center gap-1.5">
                 <i className="inline-block size-2.5 rounded-full" style={{ background: pinColor(k) }} />
@@ -263,6 +277,8 @@ export default function Shop() {
               <i className="inline-block size-2.5 rounded-full border-2 border-muted" />
               Outline = not there now
             </li>
+              </>
+            )}
           </ul>
         </div>
       )}
@@ -270,7 +286,7 @@ export default function Shop() {
       {/* Phones: switch between the list and the map */}
       <button
         type="button"
-        className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-semibold text-surface shadow-pop lg:hidden"
+        className="lr-shop-toggle fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-semibold text-surface shadow-pop lg:hidden"
         onClick={() => update({ view: view === 'map' ? null : 'map' })}
       >
         {view === 'map' ? <List className="size-[18px]" /> : <MapIcon className="size-[18px]" />}

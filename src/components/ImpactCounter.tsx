@@ -11,15 +11,15 @@ interface Impact {
   sample: boolean
 }
 
-const whole = (n: number) => Math.round(n).toLocaleString('en-CA')
+export const whole = (n: number) => Math.round(n).toLocaleString('en-CA')
 
 /**
  * Money paid to sellers, seconds sold and leftovers sent to farms. Example
  * numbers until the first real sale, and it says so. Shows nothing if the
  * numbers can't be loaded.
  */
-export function ImpactCounter() {
-  const q = useQuery({
+export function useImpact() {
+  return useQuery({
     queryKey: ['impact'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('impact_stats')
@@ -28,6 +28,10 @@ export function ImpactCounter() {
     },
     staleTime: 5 * 60_000,
   })
+}
+
+export function ImpactCounter() {
+  const q = useImpact()
   const d = q.data
   if (!d) return null
   const stats: Array<[string, string]> = [

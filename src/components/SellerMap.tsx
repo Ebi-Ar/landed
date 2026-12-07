@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl'
 import { blank, loadPositron, readScheme, tint, useScheme } from './basemap'
+import { isCalm } from '@/lib/design'
 import { pinColor } from '@/lib/format'
 import type { LatLng } from '@/lib/geo'
 import type { PinKind } from '@/lib/types'
@@ -23,8 +24,21 @@ const ICON: Record<PinKind, string> = {
   market: '<path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6z"/><path d="M10 20v-5h4v5"/>',
 }
 
+/** Calm look: white pins with the place's icon; a green ring means the seller is there now; the chosen pin turns green. */
+function calmPinFace(p: MapPin, selected: boolean) {
+  const size = selected ? 48 : 42
+  const bg = selected ? 'var(--kelp)' : 'var(--surface)'
+  const ring = selected ? '#ffffff' : p.open ? 'var(--kelp)' : 'var(--surface)'
+  return `<div style="width:${size}px;height:${size}px;border-radius:50%;display:grid;place-items:center;
+    background:${bg};border:3px solid ${ring};box-sizing:border-box;
+    box-shadow:${selected ? '0 0 0 9px color-mix(in srgb, var(--kelp) 22%, transparent),' : ''}0 4px 10px -2px rgba(19,33,28,.35)">
+    <svg width="${selected ? 24 : 21}" height="${selected ? 24 : 21}" viewBox="0 0 24 24" fill="none" stroke="${selected ? '#ffffff' : 'var(--ink)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[p.kind]}</svg>
+  </div>`
+}
+
 /** Filled pin = the seller is there now; outlined = not there now. */
 function pinFace(p: MapPin, selected: boolean) {
+  if (isCalm) return calmPinFace(p, selected)
   const c = pinColor(p.kind)
   const size = 40
   return `<div style="width:${size}px;height:${size}px;border-radius:50%;display:grid;place-items:center;

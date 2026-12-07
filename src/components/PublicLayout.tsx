@@ -6,6 +6,8 @@ import { Logo } from './Logo'
 import { PreviewBanner } from './PreviewBanner'
 import { SiteFooter } from './SiteFooter'
 import { useAuth } from '@/lib/auth'
+import { isCalm } from '@/lib/design'
+import { CalmProsePage, CalmPublicLayout } from '@/calm/CalmPublicLayout'
 import { cn } from '@/lib/cn'
 
 const NAV: Array<[string, string]> = [
@@ -16,8 +18,13 @@ const NAV: Array<[string, string]> = [
   ['About', '/about'],
 ]
 
-/** Header, footer and preview notice for the public pages (home, about, legal). */
+/** Header, footer and preview notice for the public pages (home, about, legal), in the look the site is using. */
 export function PublicLayout({ children }: { children: ReactNode }) {
+  return isCalm ? <CalmPublicLayout>{children}</CalmPublicLayout> : <ClassicPublicLayout>{children}</ClassicPublicLayout>
+}
+
+/** The classic header, footer and preview notice. */
+function ClassicPublicLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const { userId, isSeller } = useAuth()
   const [open, setOpen] = useState(false)
@@ -89,6 +96,12 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
 /** A plain reading page (about, legal) inside the public layout. */
 export function ProsePage({ eyebrow, title, intro, children }: { eyebrow?: string; title: string; intro?: ReactNode; children: ReactNode }) {
+  if (isCalm)
+    return (
+      <CalmProsePage eyebrow={eyebrow} title={title} intro={intro}>
+        {children}
+      </CalmProsePage>
+    )
   return (
     <PublicLayout>
       <article className="mx-auto flex max-w-[760px] flex-col gap-5 px-4 pt-10 pb-16 lg:px-6 lg:pt-16">

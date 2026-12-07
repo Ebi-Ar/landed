@@ -1,20 +1,23 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { CalmShell } from './calm/CalmShell'
 import { Loading } from './components/ui'
 import { usePageViews } from './lib/analytics'
 import { useAuth } from './lib/auth'
 import { isConfigured } from './lib/supabase'
+import { isCalm } from './lib/design'
 
-const Landing = lazy(() => import('./pages/Landing'))
+// Pages with their own calm version; the rest follow the look through the shared styles.
+const Landing = lazy(() => (isCalm ? import('./calm/pages/Landing') : import('./pages/Landing')))
 const SignIn = lazy(() => import('./pages/SignIn'))
 const SignUp = lazy(() => import('./pages/SignUp'))
 const Shop = lazy(() => import('./pages/Shop'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
-const Sellers = lazy(() => import('./pages/site/Sellers'))
+const Sellers = lazy(() => (isCalm ? import('./calm/pages/Sellers') : import('./pages/site/Sellers')))
 const Try = lazy(() => import('./pages/site/Try'))
-const About = lazy(() => import('./pages/site/About'))
+const About = lazy(() => (isCalm ? import('./calm/pages/About') : import('./pages/site/About')))
 const Contact = lazy(() => import('./pages/site/Contact'))
 const Privacy = lazy(() => import('./pages/site/Privacy'))
 const Terms = lazy(() => import('./pages/site/Terms'))
@@ -22,8 +25,8 @@ const Prices = lazy(() => import('./pages/Prices'))
 const PriceDetail = lazy(() => import('./pages/PriceDetail'))
 const BatchPage = lazy(() => import('./pages/BatchPage'))
 const SellerPage = lazy(() => import('./pages/SellerPage'))
-const Orders = lazy(() => import('./pages/Orders'))
-const Verify = lazy(() => import('./pages/Verify'))
+const Orders = lazy(() => (isCalm ? import('./calm/pages/Orders') : import('./pages/Orders')))
+const Verify = lazy(() => (isCalm ? import('./calm/pages/Verify') : import('./pages/Verify')))
 const StopEmails = lazy(() => import('./pages/StopEmails'))
 const LabelRoute = lazy(() => import('./label/LabelRoute'))
 const Account = lazy(() => import('./pages/Account'))
@@ -131,7 +134,7 @@ export default function App() {
           <Route path="/l/:code" element={<LabelRoute />} />
           <Route path="/admin/rolls/:rollId/print" element={<RequireAdmin><PrintLabels forAdmin /></RequireAdmin>} />
           <Route path="/sell/labels/:rollId" element={<RequireSeller><PrintLabels /></RequireSeller>} />
-          <Route element={<AppShell />}>
+          <Route element={isCalm ? <CalmShell /> : <AppShell />}>
             <Route path="/shop" element={<Shop />} />
             <Route path="/prices" element={<Prices />} />
             <Route path="/prices/:product" element={<PriceDetail />} />

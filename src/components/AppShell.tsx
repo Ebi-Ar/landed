@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth'
 import { useBuyerOrders, useSellerOrders } from '@/lib/queries'
 import { cn } from '@/lib/cn'
 
-interface Tab {
+export interface Tab {
   to: string
   /** Label in the laptop top bar. */
   label: string
@@ -25,7 +25,7 @@ interface Tab {
   primary?: boolean
 }
 
-function useTabs(selling: boolean): Tab[] {
+export function useTabs(selling: boolean): Tab[] {
   const { userId, seller } = useAuth()
   const { pathname, search } = useLocation()
   const buyerOrders = useBuyerOrders(selling ? null : userId)
@@ -53,7 +53,7 @@ function useTabs(selling: boolean): Tab[] {
 }
 
 /** Buying / Selling switch for people who are both. */
-function ModeSwitch({ selling }: { selling: boolean }) {
+export function ModeSwitch({ selling }: { selling: boolean }) {
   const navigate = useNavigate()
   const { isSeller } = useAuth()
   if (!isSeller) return null
@@ -77,7 +77,7 @@ function ModeSwitch({ selling }: { selling: boolean }) {
   )
 }
 
-function Count({ n, phone }: { n?: number; phone?: boolean }) {
+export function Count({ n, phone }: { n?: number; phone?: boolean }) {
   if (!n) return null
   return (
     <span

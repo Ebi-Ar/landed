@@ -113,10 +113,12 @@ function CalmFooter() {
 /** Header, footer and preview notice for the public pages, in the calm look. */
 export function CalmPublicLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const { userId, isSeller } = useAuth()
+  const { userId, isSeller, ready, meLoading } = useAuth()
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [pathname])
   // One way in: sellers go to their dashboard, everyone else to the shop.
+  // Wait until we know who's signed in, so a seller never sees "Open the shop" flash before "Seller dashboard".
+  const known = ready && !meLoading
   const main = userId && isSeller ? { to: '/sell', label: 'Seller dashboard' } : { to: '/shop', label: 'Open the shop' }
 
   return (
@@ -142,9 +144,11 @@ export function CalmPublicLayout({ children }: { children: ReactNode }) {
           </nav>
           <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
             {!userId && <AccountMenu signUp={false} />}
-            <Link to={main.to} className="btn sm hidden sm:inline-flex">
-              {main.label}
-            </Link>
+            {known && (
+              <Link to={main.to} className="btn sm hidden sm:inline-flex">
+                {main.label}
+              </Link>
+            )}
             {userId && <AccountMenu />}
             <button
               type="button"
@@ -171,9 +175,11 @@ export function CalmPublicLayout({ children }: { children: ReactNode }) {
                   Sign in
                 </Link>
               )}
-              <Link to={main.to} className="btn">
-                {main.label}
-              </Link>
+              {known && (
+                <Link to={main.to} className="btn">
+                  {main.label}
+                </Link>
+              )}
             </div>
           </nav>
         )}

@@ -143,10 +143,11 @@ export default function Shop() {
       }
     if (filter === 'all' || filter === 'markets')
       for (const { m } of markets) list.push({ id: 'm:' + m.id, kind: 'market', lat: m.lat, lng: m.lng, open: false, label: `${m.name}, ${m.days_text}` })
-    if (filter === 'all' && (!needle || `${HUB.name} hub ${HUB.place}`.toLowerCase().includes(needle)))
+    // The hub waits for the sellers, so the map doesn't zoom in on it alone and then glide back out.
+    if (!cat.isLoading && filter === 'all' && (!needle || `${HUB.name} hub ${HUB.place}`.toLowerCase().includes(needle)))
       list.push({ id: HUB.id, kind: 'hub', lat: HUB.lat, lng: HUB.lng, open: false, label: `${HUB.name}, coming later` })
     return list
-  }, [cat.sellers, cat.productBySlug, markets, filter, needle, productNames, followed, bySeller])
+  }, [cat.isLoading, cat.sellers, cat.productBySlug, markets, filter, needle, productNames, followed, bySeller])
 
   const loading = batches.isLoading || cat.isLoading
   const count = filter === 'markets' ? `${markets.length} market${markets.length === 1 ? '' : 's'}` : `${items.length} listing${items.length === 1 ? '' : 's'}`

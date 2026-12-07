@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl'
+import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, type PaddingOptions } from 'maplibre-gl'
 import { blank, loadPositron, readScheme, tint, useScheme } from './basemap'
 import { productGlyph } from './ProductIcon'
 import { isCalm } from '@/lib/design'
 import { pinColor } from '@/lib/format'
-import type { LatLng } from '@/lib/geo'
+import { distanceKm, type LatLng } from '@/lib/geo'
 import type { PinKind } from '@/lib/types'
 
 export interface MapPin {
@@ -26,20 +26,26 @@ const ICON: Record<PinKind, string> = {
   farm: '<path d="M3 21V10l9-6 9 6v11z"/><path d="M9 21v-6h6v6"/>',
   pickup: '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
   market: '<path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6z"/><path d="M10 20v-5h4v5"/>',
+  // The Local Root mark: two waves under a sprouting leaf.
+  hub: '<path d="M3 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M12 12c0-4 2-7 6-8-1 4-3 7-6 8zM12 12C12 9 10 7 7 6c0 3 2 5 5 6z"/>',
 }
 
-/** Calm look: a white pin with the food's icon and a little tail; a green ring means the seller is there now; the chosen pin turns green. */
+/**
+ * Calm look: a white pin with the food's icon and a little tail; a green ring means the seller is there now; the chosen pin turns green.
+ * Our own hub, which isn't open yet, has a dashed green ring.
+ */
 function calmPinFace(p: MapPin, selected: boolean) {
   const size = selected ? 50 : 44
   const bg = selected ? 'var(--kelp)' : '#ffffff'
-  const ring = selected ? '#ffffff' : p.open ? 'var(--kelp)' : '#ffffff'
-  const stroke = selected ? '#ffffff' : '#13211c'
+  const planned = p.kind === 'hub' && !selected
+  const ring = selected ? '#ffffff' : p.open || planned ? 'var(--kelp)' : '#ffffff'
+  const stroke = selected ? '#ffffff' : planned ? 'var(--kelp)' : '#13211c'
   const glyph = (p.icon && productGlyph(p.icon)) || ICON[p.kind]
   const icon = selected ? 25 : 22
   return `<div style="position:relative;width:${size}px;height:${size}px">
     ${selected ? `<span style="position:absolute;inset:-12px;border-radius:50%;background:color-mix(in srgb, var(--kelp) 24%, transparent)"></span>` : ''}
-    <span style="position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:${selected ? 'var(--kelp)' : ring};border-radius:2px;box-shadow:2px 2px 4px -1px rgba(19,33,28,.25)"></span>
-    <span style="position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:${bg};border:3px solid ${ring};box-sizing:border-box;box-shadow:0 6px 14px -4px rgba(19,33,28,.4)">
+    <span style="position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:${selected ? 'var(--kelp)' : planned ? '#ffffff' : ring};border-radius:2px;box-shadow:2px 2px 4px -1px rgba(19,33,28,.25)"></span>
+    <span style="position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:${bg};border:3px ${planned ? 'dashed' : 'solid'} ${ring};box-sizing:border-box;box-shadow:0 6px 14px -4px rgba(19,33,28,.4)">
       <svg width="${icon}" height="${icon}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" color="${stroke}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>
     </span>
   </div>`
@@ -56,6 +62,9 @@ function pinFace(p: MapPin, selected: boolean) {
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${p.open ? 'var(--surface)' : c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[p.kind]}</svg>
   </div>`
 }
+
+/** "You" is framed together with the pins when a pin is this close (about a two-hour drive); farther, the map just goes to you. */
+const NEAR_KM = 200
 
 /** A click that isn't the end of a map drag that happened to start on the pin. */
 function onTap(el: HTMLElement, fn: () => void) {
@@ -77,15 +86,22 @@ export default function SellerMap({
   focusId,
   onSelect,
   callout,
+  locateKey = 0,
+  padding = 36,
   className = 'h-[min(62dvh,560px)]',
 }: {
   pins: MapPin[]
-  you: LatLng
+  /** Where the person is, only if they shared it. No "You" dot otherwise. */
+  you: LatLng | null
   selectedId: string | null
   focusId?: string | null
   onSelect: (id: string) => void
   /** Calm look: a small card shown above the selected pin. */
   callout?: ReactNode
+  /** Bump it to bring "You" back into view (the locate button). */
+  locateKey?: number
+  /** Room to keep clear when framing pins, for things drawn over the map (search bar, list panel). */
+  padding?: number | PaddingOptions
   /** Height of the map. */
   className?: string
 }) {
@@ -95,8 +111,8 @@ export default function SellerMap({
   const [bare, setBare] = useState(false)
   const scheme = useScheme()
   const markers = useRef(new Map<string, { marker: Marker; el: HTMLButtonElement }>())
-  const latest = useRef({ pins, you, onSelect })
-  latest.current = { pins, you, onSelect }
+  const latest = useRef({ pins, you, onSelect, padding })
+  latest.current = { pins, you, onSelect, padding }
 
   // Create the map once. WebGL can be missing or blocked, so fail softly.
   useEffect(() => {
@@ -198,9 +214,9 @@ export default function SellerMap({
     }
   }, [map, calloutEl, calloutAt?.id, calloutAt?.lat, calloutAt?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // "You": a dot with a soft halo and a label above it.
+  // "You": a dot with a soft halo and a label above it, only where the person really is.
   useEffect(() => {
-    if (!map) return
+    if (!map || !you) return
     const el = document.createElement('div')
     el.className = 'landed-you'
     el.setAttribute('role', 'img')
@@ -210,7 +226,32 @@ export default function SellerMap({
     return () => {
       m.remove()
     }
-  }, [map, you.lat, you.lng])
+  }, [map, you?.lat, you?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Bring "You" into view when the location arrives or the locate button is pressed: with the
+  // sellers if they're within a couple of hours' drive, otherwise just where the person is.
+  const youKey = you ? `${you.lat.toFixed(3)},${you.lng.toFixed(3)}` : ''
+  const lastYou = useRef('')
+  const lastLocate = useRef(locateKey)
+  useEffect(() => {
+    if (!map || !youKey) return
+    const pressed = locateKey !== lastLocate.current
+    const moved = youKey !== lastYou.current
+    lastLocate.current = locateKey
+    lastYou.current = youKey
+    if (!pressed && !moved) return
+    // A shared link to one pin keeps that pin in view until the person asks for their own spot.
+    if (!pressed && focusId) return
+    const { pins, you, padding } = latest.current
+    if (!you) return
+    if (pins.some((p) => distanceKm(p, you) < NEAR_KM)) {
+      const b = new LngLatBounds([you.lng, you.lat], [you.lng, you.lat])
+      for (const p of pins) b.extend([p.lng, p.lat])
+      map.fitBounds(b, { padding, maxZoom: 12 })
+    } else {
+      map.easeTo({ center: [you.lng, you.lat], zoom: Math.max(map.getZoom(), 9) })
+    }
+  }, [map, youKey, locateKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Frame the pins. Only refit when the set of pins changes, not on every refresh.
   const key = pins
@@ -220,7 +261,7 @@ export default function SellerMap({
   const framed = useRef<MapLibreMap | null>(null) // the first frame jumps, later ones glide
   useEffect(() => {
     if (!map) return
-    const { pins, you } = latest.current
+    const { pins, you, padding } = latest.current
     const animate = framed.current === map
     const focus = focusId ? pins.find((p) => p.id === focusId) : undefined
     if (focus) {
@@ -232,9 +273,8 @@ export default function SellerMap({
     const b = new LngLatBounds()
     for (const p of pins) b.extend([p.lng, p.lat])
     // Include the buyer if they're reasonably close, so "You" shows on the map.
-    const near = pins.some((p) => Math.abs(p.lat - you.lat) < 1.2 && Math.abs(p.lng - you.lng) < 1.6)
-    if (near) b.extend([you.lng, you.lat])
-    map.fitBounds(b, { padding: 36, maxZoom: 12, animate })
+    if (you && pins.some((p) => distanceKm(p, you) < NEAR_KM)) b.extend([you.lng, you.lat])
+    map.fitBounds(b, { padding, maxZoom: 12, animate })
     framed.current = map
   }, [map, key, focusId])
 

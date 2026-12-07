@@ -16,7 +16,7 @@ import { useTitle } from '@/lib/title'
 import { cn } from '@/lib/cn'
 import type { PinKind } from '@/lib/types'
 
-const KIND_ICON: Record<PinKind, typeof Anchor> = { wharf: Anchor, farm: Warehouse, pickup: MapPin, market: Store }
+const KIND_ICON: Record<PinKind, typeof Anchor> = { wharf: Anchor, farm: Warehouse, pickup: MapPin, market: Store, hub: Store }
 
 /** One number in the row under a seller's name, like the counts on a social profile. */
 function Stat({ n, label }: { n: number | undefined; label: string }) {

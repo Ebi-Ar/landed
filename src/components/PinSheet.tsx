@@ -25,7 +25,7 @@ function Placeholders() {
   )
 }
 
-const KIND_ICON: Record<PinKind, typeof Anchor> = { wharf: Anchor, farm: Warehouse, pickup: MapPin, market: Store }
+const KIND_ICON: Record<PinKind, typeof Anchor> = { wharf: Anchor, farm: Warehouse, pickup: MapPin, market: Store, hub: Store }
 
 /** What a buyer sees after tapping a pin: seller or market details, Call, what's for sale, Directions. */
 export function PinSheet({ id, onPick }: { id: string; onPick: (id: string) => void }) {

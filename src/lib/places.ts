@@ -67,6 +67,20 @@ export const PLACES: Array<{ name: string } & LatLng> = [
   { name: 'Tignish', lat: 46.95, lng: -64.0333 },
 ]
 
+/**
+ * Local Root's own hub, shown on the shop map as "coming later": a small licensed
+ * space where food from farms and wharves is gathered for bulk orders to
+ * restaurants and stores, and where our van starts. Not open, and the exact
+ * building isn't chosen; the pin sits between the wharves and the city.
+ */
+export const HUB = {
+  id: 'hub',
+  name: 'Local Root hub',
+  place: 'Between Moncton and Shediac',
+  lat: 46.1545,
+  lng: -64.6615,
+} as const
+
 /** Every choice the area box offers: "Shediac", "Near Shediac", … */
 export const AREA_CHOICES = PLACES.flatMap((p) => [p.name, `Near ${p.name}`])
 

@@ -10,7 +10,8 @@ export type OrderStatus = 'ordered' | 'confirmed' | 'ready' | 'picked_up' | 'dec
 export type CredentialType = 'fishing_licence' | 'vessel' | 'farm_registration' | 'aquaculture_lease'
 
 /** Map pin kinds: farm and wharf are exact locations; pickup is a meeting spot. */
-export type PinKind = 'farm' | 'wharf' | 'pickup' | 'market'
+/** 'hub' is Local Root's own spot (planned, not open yet). */
+export type PinKind = 'farm' | 'wharf' | 'pickup' | 'market' | 'hub'
 
 export interface Profile {
   id: string

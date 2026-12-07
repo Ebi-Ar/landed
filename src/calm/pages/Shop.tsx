@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Clock, Search, Store, X } from 'lucide-react'
+import { ArrowRight, Clock, LocateFixed, Search, Store, X } from 'lucide-react'
 import { LocationPicker } from '@/components/LocationPicker'
 import { PinSheet } from '@/components/PinSheet'
 import { Sheet } from '@/components/Sheet'
@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn'
 import { useFollows } from '@/lib/follows'
 import { FOOD_GROUPS, hereNowText, kmText, money, pinKind, pinWord } from '@/lib/format'
 import { useBuyerLocation } from '@/lib/location'
+import { HUB } from '@/lib/places'
 import { useCatalog, useLiveBatches, usePriceIndex } from '@/lib/queries'
 import { useTitle } from '@/lib/title'
 import type { Batch, FoodGroup, Product } from '@/lib/types'
@@ -139,6 +140,8 @@ export default function Shop() {
       }
     if (filter === 'all' || filter === 'markets')
       for (const { m } of markets) list.push({ id: 'm:' + m.id, kind: 'market', lat: m.lat, lng: m.lng, open: false, label: `${m.name}, ${m.days_text}` })
+    if (filter === 'all' && (!needle || `${HUB.name} hub ${HUB.place}`.toLowerCase().includes(needle)))
+      list.push({ id: HUB.id, kind: 'hub', lat: HUB.lat, lng: HUB.lng, open: false, label: `${HUB.name}, coming later` })
     return list
   }, [cat.sellers, cat.productBySlug, markets, filter, needle, productNames, followed, bySeller])
 
@@ -235,16 +238,37 @@ export default function Shop() {
     </div>
   )
 
+  // The round "my location" button: asks once, then brings "You" back into view.
+  const [locateKey, setLocateKey] = useState(0)
+  const locate = () => {
+    if (!loc.you) loc.useMyLocation()
+    setLocateKey((k) => k + 1)
+  }
+  const locateButton = (className: string) => (
+    <button
+      type="button"
+      onClick={locate}
+      aria-label={loc.locating ? 'Finding your location' : 'Show my location'}
+      title={loc.error ?? 'Show my location'}
+      className={cn('z-10 grid size-11 place-items-center rounded-full bg-surface shadow-pop', loc.you ? 'text-kelp' : 'text-ink', className)}
+    >
+      <LocateFixed className={cn('size-5', loc.locating && 'animate-pulse')} />
+    </button>
+  )
+
   const map = (
     <div className="absolute inset-0">
     <Suspense fallback={<div className="h-full animate-pulse bg-[#dfe8da]" />}>
       <SellerMap
         pins={pins}
-        you={loc.point}
+        you={loc.you}
         selectedId={picked}
         focusId={params.get('focus')}
         onSelect={(id) => pick(id === selected ? null : id)}
         callout={selected ? <PinCard id={selected} onMore={() => setDetails(true)} onClose={() => pick(null)} /> : null}
+        locateKey={locateKey}
+        // Phones: keep pins out from under the search bar and the list panel.
+        padding={wide ? { top: 100, bottom: 90, left: 60, right: 80 } : { top: 136, bottom: 350, left: 40, right: 40 }}
         className="h-full"
       />
     </Suspense>
@@ -252,7 +276,7 @@ export default function Shop() {
   )
 
   const detailsSheet = (
-    <Sheet open={details && Boolean(selected)} onClose={() => setDetails(false)} label="Seller details">
+    <Sheet open={details && Boolean(selected) && selected !== HUB.id} onClose={() => setDetails(false)} label="Seller details">
       {selected && <PinSheet id={selected} onPick={(id) => update({ pin: id })} />}
     </Sheet>
   )
@@ -278,7 +302,9 @@ export default function Shop() {
         </div>
         <div className="sticky top-[96px] h-[calc(100dvh-112px)] min-h-[520px] overflow-hidden rounded-[32px] bg-[#dfe8da]">
           {map}
-          <MapKey className="absolute bottom-4 left-4" />
+          {locateButton('absolute top-[100px] right-[10px] size-10!')}
+          {/* Top left: the bottom of the card can sit below the fold while the Preview banner shows. */}
+          <MapKey className="absolute top-4 left-4" />
         </div>
         {detailsSheet}
       </div>
@@ -287,6 +313,7 @@ export default function Shop() {
   return (
     <div className="lr-shop-phone relative min-h-0 flex-1 overflow-hidden bg-[#dfe8da]">
       {map}
+      {panel !== 'full' && locateButton('absolute right-3 bottom-[calc(min(46%,330px)+14px)]')}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-2.5 p-3 pb-6">
         <div className="pointer-events-auto shadow-pop rounded-full">{searchBox}</div>
         <div className="pointer-events-auto">{chips(true)}</div>
@@ -358,6 +385,10 @@ function MapKey({ className }: { className?: string }) {
         <i className="inline-block size-3.5 rounded-full border border-line-strong bg-surface" />
         Not there now · order ahead
       </li>
+      <li className="flex items-center gap-2 text-muted">
+        <i className="inline-block size-3.5 rounded-full border-[2.5px] border-dashed border-kelp bg-surface" />
+        Our hub · coming later
+      </li>
     </ul>
   )
 }
@@ -373,6 +404,22 @@ function PinCard({ id, onMore, onClose }: { id: string; onMore: () => void; onCl
     </button>
   )
   const shell = 'relative flex w-[264px] flex-col gap-1.5 rounded-[22px] bg-surface p-4 pr-9 text-left text-ink shadow-pop'
+
+  if (id === HUB.id) {
+    return (
+      <div className={shell}>
+        {close}
+        <b className="text-[17px] leading-tight font-semibold">{HUB.name}</b>
+        <span className="text-[14px] text-muted">
+          {HUB.place} · {kmText(loc.distanceTo(HUB)).replace(' away', '')}
+        </span>
+        <span className="w-fit rounded-full bg-kelp-soft px-2.5 py-0.5 text-[12.5px] font-semibold text-kelp">Coming later</span>
+        <span className="text-[13.5px] leading-snug text-muted">
+          Our own spot for gathering food from farms and wharves, for bulk orders to restaurants and stores. It isn’t open yet, and the exact place isn’t chosen.
+        </span>
+      </div>
+    )
+  }
 
   if (id.startsWith('m:')) {
     const m = cat.marketById[id.slice(2)]

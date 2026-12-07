@@ -36,10 +36,15 @@ set role anon;
 do $$
 declare v int;
 begin
-  select count(*) into v from public.seller_directory;           assert v = 6, 'anon sees 6 approved sellers, got ' || v;
+  select count(*) into v from public.seller_directory;           assert v = 5, 'anon sees 5 approved sellers, got ' || v;
   select count(*) into v from public.batches where status = 'live'; assert v = 11, 'anon sees 11 live batches on September 1 (one is seconds), got ' || v;
   select count(*) into v from public.price_index_daily;          assert v > 250, 'anon reads the price index';
-  select count(*) into v from public.markets;                    assert v = 2;
+  select count(*) into v from public.markets;                    assert v = 1, 'one farmers market (Moncton), got ' || v;
+  -- Every example pin is on the southeast coast, not in Sussex.
+  assert not exists (select 1 from public.seller_directory where lat < 45.95 or lng < -64.9), 'example pins stay on the coast';
+  assert (select count(*) from public.batches where status = 'live' and product_id in ('maple', 'honey')
+            and seller_id = (select seller_id from public.seller_directory where display_name = 'Verger Richard')) = 2,
+         'Verger Richard sells the maple syrup and honey';
   -- Denise has "Show my phone number" off.
   assert (select phone from public.seller_directory where display_name = 'Denise Cormier') is null, 'hidden phone must be null';
   assert (select phone from public.seller_directory where display_name = 'Marc Leblanc') = '(506) 555-0142', 'shown phone';

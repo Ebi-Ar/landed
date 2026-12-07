@@ -48,11 +48,12 @@ export default function About() {
           </div>
           <CoastMap
             pins={[
-              { x: 520, y: 320, icon: 'fish', open: true },
-              { x: 260, y: 470, icon: 'carrot', open: true },
-              { x: 420, y: 170, icon: 'mussel' },
-              { x: 160, y: 260, icon: 'apple' },
-              { x: 690, y: 450, icon: 'shell' },
+              // The five example sellers, roughly where they are.
+              { x: 545, y: 310, icon: 'fish', open: true },
+              { x: 450, y: 480, icon: 'carrot', open: true },
+              { x: 425, y: 170, icon: 'shell' },
+              { x: 230, y: 240, icon: 'apple' },
+              { x: 700, y: 420, icon: 'shell', open: true },
             ]}
             label="Map of the coast near Shediac, where Local Root is starting"
             className="min-h-[320px] rounded-[32px] lg:min-h-[520px] lg:rounded-[36px]"

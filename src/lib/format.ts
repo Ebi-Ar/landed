@@ -87,7 +87,8 @@ export function isFresh(p: Pick<Product, 'category'>, iso: string) {
 export function pinKind(s: Pick<DirectorySeller, 'pin_type' | 'site_kind'>): PinKind {
   return s.pin_type === 'pickup' ? 'pickup' : (s.site_kind ?? 'farm')
 }
-export const pinWord = (k: PinKind) => (k === 'farm' ? 'Farm' : k === 'wharf' ? 'Wharf' : k === 'market' ? 'Market' : 'Pickup spot')
+export const pinWord = (k: PinKind) =>
+  k === 'farm' ? 'Farm' : k === 'wharf' ? 'Wharf' : k === 'market' ? 'Market' : k === 'hub' ? 'Local Root hub' : 'Pickup spot'
 export const hereNowText = (k: PinKind) =>
   k === 'farm' ? 'Farm stand open now' : k === 'wharf' ? 'At the wharf now' : 'At the pickup spot now'
 export const visitNote = (k: PinKind) =>
@@ -95,9 +96,9 @@ export const visitNote = (k: PinKind) =>
     ? 'The seller meets buyers here. This isn’t their home.'
     : 'This is the real location. You can drive in, but call first in case nobody is there.'
 export const pinColor = (k: PinKind) =>
-  k === 'farm' ? 'var(--kelp)' : k === 'wharf' ? 'var(--tide)' : k === 'market' ? 'var(--market)' : 'var(--slate)'
+  k === 'farm' || k === 'hub' ? 'var(--kelp)' : k === 'wharf' ? 'var(--tide)' : k === 'market' ? 'var(--market)' : 'var(--slate)'
 export const pinSoft = (k: PinKind) =>
-  k === 'farm' ? 'var(--kelp-soft)' : k === 'wharf' ? 'var(--tide-soft)' : k === 'market' ? 'var(--market-soft)' : 'var(--slate-soft)'
+  k === 'farm' || k === 'hub' ? 'var(--kelp-soft)' : k === 'wharf' ? 'var(--tide-soft)' : k === 'market' ? 'var(--market-soft)' : 'var(--slate-soft)'
 
 export const kindWord = (k: SellerKind) => (k === 'fisher' ? 'fisher' : k === 'farmer' ? 'farmer' : 'fisher and farmer')
 export const isLandSeller = (k: SellerKind) => k === 'farmer'

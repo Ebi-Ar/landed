@@ -94,7 +94,7 @@ export default function Sellers() {
               { x: 520, y: 330, icon: 'fish', selected: true },
               { x: 250, y: 470, icon: 'carrot', open: true },
               { x: 700, y: 470, icon: 'shell' },
-              { x: 170, y: 230, icon: 'honey' },
+              { x: 200, y: 240, icon: 'apple' },
             ]}
             label="Your pin on the coast map, with a green ring while you’re there"
             className="min-h-[520px] rounded-[32px] lg:min-h-[640px] lg:rounded-[36px]"

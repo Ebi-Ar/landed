@@ -246,7 +246,7 @@ export default function Shop() {
           <Suspense fallback={<div className="flex-1 animate-pulse bg-surface-2" />}>
             <SellerMap
               pins={pins}
-              you={loc.point}
+              you={loc.you}
               selectedId={selected ?? hover}
               focusId={params.get('focus')}
               onSelect={(id) => update({ pin: id })}

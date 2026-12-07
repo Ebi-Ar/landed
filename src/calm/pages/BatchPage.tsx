@@ -134,7 +134,7 @@ export default function BatchPage() {
             <SellerMap
               className="lr-map-quiet h-full"
               pins={[{ id: s.seller_id, kind, lat: s.lat, lng: s.lng, open: s.available_now, label: s.place_name, icon: p.icon }]}
-              you={loc.point}
+              you={loc.you}
               selectedId={s.seller_id}
               focusId={s.seller_id}
               onSelect={() => undefined}

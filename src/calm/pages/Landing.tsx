@@ -29,13 +29,13 @@ const FAQ: Array<[string, string]> = [
   ['What does “Preview” mean?', 'Local Root works end to end today, but the sellers, listings and prices you see are examples while we sign up our first fishers and farmers. Nothing you order from an example seller will be fulfilled.'],
 ]
 
+// The five example sellers, roughly where they are (the sea is the Northumberland Strait, top right).
 const PINS = [
-  { x: 560, y: 300, icon: 'fish', selected: true },
-  { x: 230, y: 470, icon: 'carrot', open: true },
-  { x: 440, y: 560, icon: 'apple' },
-  { x: 720, y: 420, icon: 'shell' },
-  { x: 150, y: 250, icon: 'honey' },
-  { x: 420, y: 160, icon: 'mussel', open: true },
+  { x: 560, y: 300, icon: 'fish', selected: true }, // Marc Leblanc, Pointe-du-Chêne wharf
+  { x: 425, y: 170, icon: 'shell' }, // Bay Shore Oysters, Cocagne
+  { x: 700, y: 415, icon: 'shell', open: true }, // Denise Cormier, Cap-Pelé harbour
+  { x: 230, y: 230, icon: 'apple' }, // Verger Richard, Saint-Antoine
+  { x: 450, y: 480, icon: 'carrot', open: true }, // Lise Ouellette, Memramcook
 ]
 
 export default function Landing() {

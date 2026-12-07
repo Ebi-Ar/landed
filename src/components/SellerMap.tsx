@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl'
 import { blank, loadPositron, readScheme, tint, useScheme } from './basemap'
+import { productGlyph } from './ProductIcon'
 import { isCalm } from '@/lib/design'
 import { pinColor } from '@/lib/format'
 import type { LatLng } from '@/lib/geo'
@@ -13,6 +15,8 @@ export interface MapPin {
   lng: number
   open: boolean
   label: string
+  /** Calm look: the product icon to draw (products.icon); falls back to the place's icon. */
+  icon?: string
 }
 
 /* ------------------------------------------------------------------ pins */
@@ -24,15 +28,20 @@ const ICON: Record<PinKind, string> = {
   market: '<path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6z"/><path d="M10 20v-5h4v5"/>',
 }
 
-/** Calm look: white pins with the place's icon; a green ring means the seller is there now; the chosen pin turns green. */
+/** Calm look: a white pin with the food's icon and a little tail; a green ring means the seller is there now; the chosen pin turns green. */
 function calmPinFace(p: MapPin, selected: boolean) {
-  const size = selected ? 48 : 42
-  const bg = selected ? 'var(--kelp)' : 'var(--surface)'
-  const ring = selected ? '#ffffff' : p.open ? 'var(--kelp)' : 'var(--surface)'
-  return `<div style="width:${size}px;height:${size}px;border-radius:50%;display:grid;place-items:center;
-    background:${bg};border:3px solid ${ring};box-sizing:border-box;
-    box-shadow:${selected ? '0 0 0 9px color-mix(in srgb, var(--kelp) 22%, transparent),' : ''}0 4px 10px -2px rgba(19,33,28,.35)">
-    <svg width="${selected ? 24 : 21}" height="${selected ? 24 : 21}" viewBox="0 0 24 24" fill="none" stroke="${selected ? '#ffffff' : 'var(--ink)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[p.kind]}</svg>
+  const size = selected ? 50 : 44
+  const bg = selected ? 'var(--kelp)' : '#ffffff'
+  const ring = selected ? '#ffffff' : p.open ? 'var(--kelp)' : '#ffffff'
+  const stroke = selected ? '#ffffff' : '#13211c'
+  const glyph = (p.icon && productGlyph(p.icon)) || ICON[p.kind]
+  const icon = selected ? 25 : 22
+  return `<div style="position:relative;width:${size}px;height:${size}px">
+    ${selected ? `<span style="position:absolute;inset:-12px;border-radius:50%;background:color-mix(in srgb, var(--kelp) 24%, transparent)"></span>` : ''}
+    <span style="position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:${selected ? 'var(--kelp)' : ring};border-radius:2px;box-shadow:2px 2px 4px -1px rgba(19,33,28,.25)"></span>
+    <span style="position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:${bg};border:3px solid ${ring};box-sizing:border-box;box-shadow:0 6px 14px -4px rgba(19,33,28,.4)">
+      <svg width="${icon}" height="${icon}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" color="${stroke}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>
+    </span>
   </div>`
 }
 
@@ -67,6 +76,7 @@ export default function SellerMap({
   selectedId,
   focusId,
   onSelect,
+  callout,
   className = 'h-[min(62dvh,560px)]',
 }: {
   pins: MapPin[]
@@ -74,6 +84,8 @@ export default function SellerMap({
   selectedId: string | null
   focusId?: string | null
   onSelect: (id: string) => void
+  /** Calm look: a small card shown above the selected pin. */
+  callout?: ReactNode
   /** Height of the map. */
   className?: string
 }) {
@@ -108,7 +120,7 @@ export default function SellerMap({
     }
     m.touchZoomRotate.disableRotation()
     m.keyboard.disableRotation()
-    m.addControl(new NavigationControl({ showCompass: false }), 'top-left')
+    m.addControl(new NavigationControl({ showCompass: false }), isCalm ? 'top-right' : 'top-left')
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
     setMap(m)
     const live = markers.current
@@ -174,6 +186,18 @@ export default function SellerMap({
     }
   }, [map, pins, selectedId])
 
+  // Calm look: the selected pin's card, drawn by React into a marker of its own.
+  const [calloutEl] = useState(() => document.createElement('div'))
+  const calloutAt = callout && selectedId ? pins.find((p) => p.id === selectedId) : undefined
+  useEffect(() => {
+    if (!map || !calloutAt) return
+    calloutEl.className = 'lr-callout'
+    const m = new Marker({ element: calloutEl, anchor: 'bottom', offset: [0, -40] }).setLngLat([calloutAt.lng, calloutAt.lat]).addTo(map)
+    return () => {
+      m.remove()
+    }
+  }, [map, calloutEl, calloutAt?.id, calloutAt?.lat, calloutAt?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // "You": a dot with a soft halo and a label above it.
   useEffect(() => {
     if (!map) return
@@ -228,6 +252,7 @@ export default function SellerMap({
       <div className="absolute inset-0">
         <div ref={box} className="h-full w-full" />
       </div>
+      {calloutAt && callout ? createPortal(callout, calloutEl) : null}
       {bare && (
         <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full border border-line bg-surface px-3 py-1 text-[12px] text-muted">
           Couldn’t load the map. Check your connection.

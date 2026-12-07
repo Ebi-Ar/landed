@@ -64,12 +64,19 @@ export function CalmShell() {
   const tabs = useTabs(selling)
   const { isAdmin, isSeller } = useAuth()
   const full = pathname === '/shop'
-  const wide = pathname === '/prices' || pathname === '/orders' || pathname === '/verify' || pathname === '/sell/prices' || pathname.startsWith('/admin')
+  // A listing on a phone: the map runs to the top edge and the order bar sits at the bottom, so no top bar or tab bar.
+  const listing = /^\/b\/[^/]+\/?$/.test(pathname)
+  const wide = listing || pathname === '/prices' || pathname === '/orders' || pathname === '/verify' || pathname === '/sell/prices' || pathname.startsWith('/admin')
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className={cn('flex flex-col', full ? 'h-dvh lg:h-auto lg:min-h-dvh' : 'min-h-dvh')}>
       <CalmPreviewBanner />
-      <header className="no-print sticky top-0 z-30 bg-bg/90 px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-2 backdrop-blur supports-[backdrop-filter]:bg-bg/75 lg:px-6 lg:pt-3">
+      <header
+        className={cn(
+          'no-print sticky top-0 z-30 bg-bg/90 px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-2 backdrop-blur supports-[backdrop-filter]:bg-bg/75 lg:px-6 lg:pt-3',
+          listing && 'max-lg:hidden',
+        )}
+      >
         <div className="mx-auto flex min-h-[60px] max-w-[1392px] items-center gap-3 rounded-full bg-surface py-2 pr-2 pl-5 lg:min-h-[64px] lg:gap-6">
           <Link to="/" aria-label="Local Root home" className="flex-none no-underline">
             <Logo textClassName={selling ? 'max-sm:hidden' : undefined} />
@@ -100,12 +107,12 @@ export function CalmShell() {
       <main
         className={cn(
           'flex w-full flex-1 flex-col',
-          full ? 'pb-[100px] lg:pb-0' : 'mx-auto gap-4 px-4 pt-4 pb-[120px] lg:px-6 lg:pt-8 lg:pb-8',
+          full ? 'min-h-0' : listing ? 'mx-auto gap-4 pb-[170px] lg:px-6 lg:pt-8 lg:pb-8' : 'mx-auto gap-4 px-4 pt-4 pb-[120px] lg:px-6 lg:pt-8 lg:pb-8',
           !full && (wide ? 'max-w-[1280px]' : 'max-w-[820px]'),
         )}
       >
         <Suspense fallback={<Loading />}>
-          <div key={pathname} className={cn('rise flex flex-col', full ? 'flex-1' : 'gap-4')}>
+          <div key={pathname} className={cn('rise flex flex-col', full ? 'min-h-0 flex-1' : 'gap-4')}>
             <Outlet />
           </div>
         </Suspense>
@@ -118,7 +125,10 @@ export function CalmShell() {
 
       {/* Phones: a floating bar of icons */}
       <nav
-        className="no-print fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 mx-auto flex h-16 max-w-[440px] items-center justify-between rounded-full bg-[#13211c] px-2 shadow-[0_14px_32px_-12px_rgba(19,33,28,0.6)] lg:hidden"
+        className={cn(
+          'no-print fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 mx-auto flex h-16 max-w-[440px] items-center justify-between rounded-full bg-[#13211c] px-2 shadow-[0_14px_32px_-12px_rgba(19,33,28,0.6)] lg:hidden',
+          listing && 'hidden',
+        )}
         aria-label={selling ? 'Selling' : 'Buying'}
       >
         {tabs.map((t) => (

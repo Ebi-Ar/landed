@@ -449,3 +449,29 @@
   border-radius: 22px;
   box-shadow: 0 18px 40px -16px rgba(19, 33, 28, 0.4);
 }
+
+/* ---------------------------------------------------------------- calm extras */
+@layer components {
+  [data-design='calm'] .lr-callout {
+    z-index: 5;
+  }
+  [data-design='calm'] .no-scrollbar {
+    scrollbar-width: none;
+  }
+  [data-design='calm'] .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+@layer components {
+  /* Phones pinch to zoom; the buttons would sit under the search box. */
+  [data-design='calm'] .lr-shop-phone .maplibregl-ctrl-top-right {
+    display: none;
+  }
+}
+
+/* A map used as a picture of one place (a listing): no zoom buttons over the round icon buttons. */
+@layer components {
+  [data-design='calm'] .lr-map-quiet .maplibregl-ctrl-top-right {
+    display: none;
+  }
+}

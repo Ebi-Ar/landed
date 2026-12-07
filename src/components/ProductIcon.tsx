@@ -48,6 +48,13 @@ export function ProductIcon({ icon, className, strokeWidth = 1.6 }: { icon: stri
   )
 }
 
+/** The icon's inner SVG markup, for pins drawn as HTML strings (potatoes are an ellipse, not a path). */
+export function productGlyph(icon: string): string | null {
+  if (icon === 'tuber') return '<ellipse cx="12" cy="13" rx="8" ry="6" transform="rotate(-20 12 13)"/><circle cx="9" cy="12" r=".7" fill="currentColor"/><circle cx="14" cy="15" r=".7" fill="currentColor"/>'
+  const d = PRODUCT_ICON_PATHS[icon]
+  return d ? `<path d="${d}"/>` : null
+}
+
 /** Square product tile: the batch photo if there is one, else the icon. */
 export function ProductTile({
   icon,

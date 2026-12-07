@@ -44,12 +44,15 @@ export default function MarketBoard({
   scope,
   range: rangeProp,
   onRange,
+  compact,
 }: {
   items: PriceSummary[]
   scope: string
   /** Pass these to keep the range when the board is remounted. */
   range?: BoardRange
   onRange?: (r: BoardRange) => void
+  /** The calm look: no side list; the foods being compared sit as chips under the chart, with "+ Add a food". */
+  compact?: boolean
 }) {
   const [ownRange, setOwnRange] = useState<BoardRange>(START)
   const range = rangeProp ?? ownRange
@@ -57,6 +60,7 @@ export default function MarketBoard({
   // Colour follows the food: it keeps its colour until you drop it.
   const [picked, setPicked] = useState<Picked>(() => topMovers(items))
   const [full, setFull] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   const board = useMemo(() => buildBoard(items, range), [items, range])
   const today = items.map((s) => s.date).sort().at(-1)
@@ -107,16 +111,27 @@ export default function MarketBoard({
   const n = items.length
 
   return (
-    <section className="card board @container" aria-labelledby="board-title">
+    <section className={compact ? 'board @container flex flex-col gap-4 rounded-[32px] bg-surface p-5 sm:p-7' : 'card board @container'} aria-labelledby="board-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <span id="board-title" className="small font-semibold text-ink!">
             Local Root Food Index · {scope}
           </span>
-          <div className="flex items-baseline gap-1.5">
-            <span className="stat">{pctText(board.indexChange)}</span>
-            <ChangeArrow change={board.indexChange} />
-          </div>
+          {compact ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[44px] leading-none font-semibold tracking-[-0.04em] tabular-nums sm:text-[56px]">{pctText(board.indexChange)}</span>
+              <span
+                className={`rounded-full px-3 py-1 text-[14px] font-semibold ${board.indexChange > 0 ? 'bg-kelp-soft text-kelp' : board.indexChange < 0 ? 'bg-bad-soft text-bad' : 'bg-surface-2 text-muted'}`}
+              >
+                {board.indexChange > 0 ? '▲ up' : board.indexChange < 0 ? '▼ down' : 'no change'} {RANGE_WORDS[range]}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-baseline gap-1.5">
+              <span className="stat">{pctText(board.indexChange)}</span>
+              <ChangeArrow change={board.indexChange} />
+            </div>
+          )}
           <span className="small">
             Average price change across {n} {n === 1 ? 'food' : 'foods'} {RANGE_WORDS[range]}
           </span>
@@ -130,9 +145,9 @@ export default function MarketBoard({
         </div>
       </div>
 
-      <div className="board-body">
+      <div className={compact && !adding ? 'flex flex-col' : 'board-body'}>
         <div className="flex min-w-0 flex-col gap-2">
-          <ul className="board-legend" aria-label="Lines on the chart">
+          <ul className={compact ? 'sr-only' : 'board-legend'} aria-label="Lines on the chart">
             <li>
               <i className="ln index" />
               Food index <Change v={board.indexChange} />
@@ -190,7 +205,7 @@ export default function MarketBoard({
                     position={{ y: 4 }}
                     wrapperStyle={{ outline: 'none', zIndex: 2, pointerEvents: 'none' }}
                   />
-                  {rest.map((s) => (
+                  {!compact && rest.map((s) => (
                     <Line
                       key={s.product.slug}
                       dataKey={s.product.slug}
@@ -205,10 +220,10 @@ export default function MarketBoard({
                   ))}
                   <Line
                     dataKey="index"
-                    stroke="var(--ink)"
+                    stroke={compact ? 'var(--kelp)' : 'var(--ink)'}
                     strokeWidth={2.5}
                     dot={false}
-                    activeDot={{ r: 4, fill: 'var(--ink)', stroke: 'var(--surface)', strokeWidth: 2 }}
+                    activeDot={{ r: 4, fill: compact ? 'var(--kelp)' : 'var(--ink)', stroke: 'var(--surface)', strokeWidth: 2 }}
                     connectNulls
                     isAnimationActive={false}
                   />
@@ -233,6 +248,7 @@ export default function MarketBoard({
           )}
         </div>
 
+        {(!compact || adding) && (
         <div className="watch" role="group" aria-label={`Foods to compare, up to ${SLOTS} at once`}>
           <div className="flex items-center justify-between">
             <span className="small font-semibold">Compare up to {SLOTS}</span>
@@ -265,9 +281,41 @@ export default function MarketBoard({
             </p>
           )}
         </div>
+        )}
       </div>
 
-      <p className="small m-0">
+      {compact && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          <span className="mr-1 text-[14px] text-muted">Compare up to {SLOTS}</span>
+          <span className="inline-flex items-center gap-2 rounded-full bg-surface-2 px-3.5 py-2 text-[14px] font-semibold">
+            <i className="ln index inline-block h-[3px] w-4 rounded-full" aria-hidden />
+            Food index {pctText(board.indexChange)}
+          </span>
+          {shown.map((s) => (
+            <button
+              key={s.product.slug}
+              type="button"
+              onClick={() => toggle(s.product.slug)}
+              aria-label={`Stop comparing ${s.product.short_name}`}
+              className="inline-flex items-center gap-2 rounded-full bg-surface-2 px-3.5 py-2 text-[14px] font-semibold hover:bg-line"
+            >
+              <i className="inline-block h-[3px] w-4 rounded-full" style={slotSwatch(picked[s.product.slug])} aria-hidden />
+              {s.product.short_name} {pctText(board.change[s.product.slug])}
+              <span aria-hidden className="text-muted">×</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setAdding((a) => !a)}
+            aria-expanded={adding}
+            className="inline-flex items-center rounded-full px-3.5 py-2 text-[14px] font-medium text-muted shadow-[inset_0_0_0_1px_var(--color-line-strong)] [border-style:dashed] hover:text-ink"
+          >
+            {adding ? 'Done' : '+ Add a food'}
+          </button>
+        </div>
+      )}
+
+      <p className={compact ? 'sr-only' : 'small m-0'}>
         Each line shows how much a price has moved since the first day on the chart, so foods sold by the pound and by the bag fit on one scale. The Food
         Index is the average of those moves, with every food counted equally.
       </p>

@@ -14,7 +14,7 @@ import type { LabelLookup } from '@/lib/types'
 // reuses the request in flight instead of recording a second scan.
 const inflight = new Map<string, Promise<LabelLookup>>()
 
-function lookup(code: string): Promise<LabelLookup> {
+export function lookup(code: string): Promise<LabelLookup> {
   const have = inflight.get(code)
   if (have) return have
   const p = fetch(`/api/label?code=${encodeURIComponent(code)}&d=${encodeURIComponent(deviceId())}`, { headers: { accept: 'application/json' } })

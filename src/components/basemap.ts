@@ -64,27 +64,27 @@ const PALETTE: Record<Scheme, Record<string, string>> = {
   },
 }
 
-/** The calm look's light map: greener fields and a bluer sea, like the prototypes. */
+/** The calm look's light map: plain soft land, light green parks, a blue sea and white roads. No patterns. */
 const CALM_LIGHT: Record<string, string> = {
-  land: '#e9efe3',
-  residential: '#e2e9db',
-  park: '#d2e4c3',
-  wood: '#cfe1be',
-  water: '#b5dbe3',
-  waterLine: '#9accd6',
-  building: '#dde5d6',
-  buildingLine: '#d0d9c8',
+  land: '#eaefe6',
+  residential: '#e4eae0',
+  park: '#d5e6ca',
+  wood: '#d8e7ce',
+  water: '#b9dde6',
+  waterLine: '#a2d0db',
+  building: '#dfe6da',
+  buildingLine: '#d2dacd',
   road: '#ffffff',
-  roadCasing: '#d3dccd',
-  roadMinor: '#f7f9f4',
-  roadPath: '#eef2ea',
-  roadSubtle: 'rgba(255, 255, 255, 0.75)',
-  boundary: '#b5c2b0',
+  roadCasing: '#d9e1d5',
+  roadMinor: '#f8faf6',
+  roadPath: '#eff3ec',
+  roadSubtle: 'rgba(255, 255, 255, 0.85)',
+  boundary: '#b4c2b0',
   label: '#13211c',
-  labelMinor: '#5f6e68',
-  labelHalo: 'rgba(233, 239, 227, 0.92)',
-  waterLabel: '#3f7c89',
-  roadLabel: '#6f7d77',
+  labelMinor: '#4d5c55',
+  labelHalo: 'rgba(234, 239, 230, 0.95)',
+  waterLabel: '#2f6e7c',
+  roadLabel: '#66756e',
 }
 const colours = (scheme: Scheme) => (isCalm && scheme === 'light' ? CALM_LIGHT : PALETTE[scheme])
 

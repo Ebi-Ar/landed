@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import './calm.css'
-import { applyDesign } from './lib/design'
+import { applyDesign, isCalm } from './lib/design'
 import { installErrorReporting } from './lib/errors'
 
 applyDesign()
@@ -14,7 +14,7 @@ const root = createRoot(document.getElementById('root')!)
 // with weak signal, so it loads on its own: no router, map, charts or database
 // client. Everything else loads the full app.
 if (/^\/l\/[^/]+\/?$/i.test(window.location.pathname)) {
-  import('./label/LabelStandalone').then(({ default: LabelStandalone }) =>
+  ;(isCalm ? import('./calm/label/CalmLabelPage') : import('./label/LabelStandalone')).then(({ default: LabelStandalone }) =>
     root.render(
       <StrictMode>
         <LabelStandalone />
